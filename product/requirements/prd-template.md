@@ -20,7 +20,7 @@
 
 ## User flow
 
-<!-- Numbered steps or a diagram, including the failure paths: no face match, liveness fail, camera unavailable, payment declined. -->
+<!-- Numbered steps or a diagram, including the failure paths: no face match, liveness fail, camera unavailable or denied, poor lighting, payment declined, network loss mid-payment, user withdraws consent. -->
 
 ## Functional requirements
 

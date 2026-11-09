@@ -15,7 +15,7 @@ Inputs:
 1. Summary: two sentences, what we build and for whom (name the persona from `product/vision/personas.md`).
 2. Problem and evidence: the user problem, then the evidence, linked to hypotheses in `product/discovery/hypotheses.md`. Mark the evidence strength: strong (data or several interviews), weak (one anecdote), none (assumption).
 3. Goals and non-goals: at most three goals, each tied to a metric in `product/metrics/metrics.md`. Non-goals name what a reader would reasonably expect but we will not do.
-4. User flow: numbered happy path, then every failure path — no face match, liveness fail, camera unavailable or denied, poor lighting, payment declined, network loss mid-payment, user withdraws consent.
+4. User flow: numbered happy path, then every failure path the template's User flow section lists.
 5. Functional requirements: one testable behaviour per row, IDs FR1…FRn. "Fast", "secure", "easy" are not requirements; give a number or an observable behaviour.
 6. Biometric and security requirements: false accept / false reject targets, liveness, fallback when face auth fails, what is stored (template vs. raw image) and for how long.
 7. Success metrics, dependencies, rollout (pilot → limited → GA, kill switch, rollback), open questions.
@@ -46,7 +46,7 @@ Override the score only for a hard blocker (legal, partner contract, a dependenc
 7. Re-read the PRD as an engineer: is every requirement testable without asking you?
 
 # Output Format
-1. The PRD file content in Markdown, following `prd-template.md`.
+1. The path of the saved PRD (do not repeat its content in the reply).
 2. For several features: a table `Feature | Reach | Impact | Confidence | Effort | RICE | Override | Now/Next/Later`, sorted by final order.
 3. A short list: decisions that need a record in `product/decisions/`, and open questions with a proposed owner.
 
@@ -58,6 +58,7 @@ Override the score only for a hard blocker (legal, partner contract, a dependenc
 Feature idea: let a user pay at a partner café by looking at the till camera, no phone. Evidence: 4 of 6 interviewees said taking the phone out is the slowest step. Constraints: one partner café, 2 engineers, 8 weeks.
 
 ### Output:
+Saved `product/requirements/phone-free-till-payment.md`. File excerpt:
 ```markdown
 # PRD: Phone-free face payment at the till
 
@@ -67,7 +68,7 @@ Feature idea: let a user pay at a partner café by looking at the till camera, n
 Regular café customers pay by looking at the till camera instead of taking out a phone or card. First release: one partner café.
 
 ## Problem and evidence
-Taking out a phone or card is the slowest step at the till (4 of 6 interviews, evidence: strong for this segment, H-3).
+Taking out a phone or card is the slowest step at the till (4 of 6 interviews, evidence: strong for this segment; new hypothesis H5, to add to `hypotheses.md`).
 ...
 | ID | Requirement | Priority |
 |---|---|---|
