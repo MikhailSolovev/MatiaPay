@@ -149,7 +149,7 @@ flowchart LR
     subgraph Data["Data"]
         MDB[(MongoDB: face_templates + $vectorSearch)]
         USR[(Users, payment methods)]
-        S3[(S3: enrolment photos, SSE-KMS)]
+        S3[(S3: enrolment photos + payment evidence, SSE-KMS)]
     end
     APP[Customer app]
     ACQ[Acquirer / card scheme]
@@ -165,6 +165,7 @@ flowchart LR
     APP -- enrolment --> API
     API -- "enrolment photo" --> S3
     S3 -. "re-embed on model switch" .-> EMB
+    DEC -- "audit evidence frames" --> S3
 ```
 
 ### 3.2 Enrolment
@@ -229,6 +230,7 @@ sequenceDiagram
     participant T as Merchant iPhone app
     participant API as Backend
     participant DB as MongoDB
+    participant S3 as S3 (evidence)
     participant A as Acquirer
 
     C->>T: Enter amount
@@ -257,6 +259,8 @@ sequenceDiagram
     else Decline
         API-->>T: Not recognised, pay another way
     end
+    API->>DB: Save payment attempt record (scores, model, nonce, result)
+    API->>S3: Save evidence frames (approved / step-up only)
 ```
 
 ### 3.4 Gesture check on the terminal
@@ -301,6 +305,20 @@ flowchart TD
 ```
 
 `T_accept`, `T_reject`, `M_min` and the face-only amount limit are calibrated during the prototype (H3), not guessed.
+
+### 3.6 Audit evidence
+
+Every attempt leaves a record, so a disputed payment ("that wasn't me") or a suspicious merchant can be investigated ([decision 0004](../decisions/0004-store-payment-evidence.md)).
+
+| What | Approved / step-up | Declined | Where |
+|---|---|---|---|
+| Decision record: amount, merchant, device, App Attest result, nonce, gesture asked/seen, liveness and depth results, top-2 user ids, scores, margin, model, outcome | ✓ | ✓ | MongoDB `payment_attempts` |
+| Best face frame + gesture frame (a few JPEGs, not video) | ✓ | ✗ | S3, prefix `evidence/`, SSE-KMS |
+
+- **No frames for declined attempts.** The person may not be our customer at all (a passer-by, a fraud victim in a replayed video) and never consented. The decision record is enough to spot fraud patterns.
+- **Retention:** frames are deleted by an S3 lifecycle rule after the dispute window (e.g. 120 days, the longest common card chargeback window — *confirm*); the decision record without images can stay longer.
+- **Use is limited to disputes and fraud review.** Frames are never used for matching or model training. Access is limited to the disputes / fraud role and every read is logged.
+- **Tamper-proof (optional):** S3 Object Lock in governance mode keeps evidence from being edited, while still letting us delete it when the law requires.
 
 ## 4. Before charging real customers
 
