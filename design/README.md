@@ -11,12 +11,45 @@ design/
 ├── matiapay.fig            source of truth: both apps, one page per journey
 ├── brand/README.md         colours, type, components, Liquid Glass rules
 ├── fonts/                  Poppins (SIL Open Font License); install if OpenPencil shows a fallback font
-└── exports/                PNGs of every screen at 3x (1179 × 2556), one folder per journey
-    ├── enrolment/
-    ├── checkout/
-    ├── customer-account/
-    └── merchant-business/
+├── exports/                PNGs of every screen at 3x (1179 × 2556), one folder per journey
+│   ├── enrolment/
+│   ├── checkout/
+│   ├── customer-account/
+│   └── merchant-business/
+└── promo/
+    ├── matiapay-promo.mp4  65 s product preview with voice-over and music, 1920 × 1080, 30 fps
+    └── promo.html          the animation behind it; open in a browser to watch it loop
 ```
+
+## Promo video
+
+[`promo/matiapay-promo.mp4`](promo/matiapay-promo.mp4) is a 65-second product preview with voice-over and music, built only from the screen exports. Every scene starts on its spoken line.
+
+| Scene | Screens | Voice-over |
+|---|---|---|
+| Title | wordmark | "MatiaPay makes paying by face easy, convenient, cheap, compliant, and secure." |
+| Promise | text | "No card. No phone. No PIN." |
+| Sign up once | c01, c02, c05, c07 | "You sign up once, in the MatiaPay app. First, you agree to exactly what we keep. Then you scan your ID and take a selfie, so every person has only one account. Link your card, and face pay is ready." |
+| At the till | m01–m05 | "At the till, the shop types the amount on its own iPhone. No terminal to buy. Then it turns the phone to you. You look at the camera, and show the sign on the screen. It changes every time, so we know it's really you, and that you mean to pay. We check the gesture, that you're a live person, and your face. Paid. Nothing came out of your pocket." |
+| Pillars | five cards | "Easy. Convenient. Cheap. Compliant. And secure." |
+| End card | m05, c09 | "MatiaPay. Pay with your face." |
+
+How it is made:
+
+- **Animation:** `promo.html` places the exports on a timeline (`window.renderAt(t)`). Its `const T` scene times come from the length of each voice line.
+- **Voice:** the Siri voice set as the macOS system voice (Spoken Content), made with `say`, one clip per line, at its natural speed.
+- **Music:** an original track composed in code for this video (D major, 104 BPM, D–A–Bm–G), so there is no licence to clear. It builds with the scenes:
+  - title: pads
+  - promise: plucked arpeggio
+  - sign up: bass and kick
+  - at the till: full groove
+  - pillars: lift
+  - end card: final chord
+
+  It dips about 6 dB under every spoken line (voice ≈ −20 dBFS, music ≈ −31 dBFS under speech, −25 dBFS between lines).
+- **Video:** rendered frame by frame with headless Chrome, encoded and joined with the audio using AVFoundation.
+
+**After changing screens in `matiapay.fig`, re-export the PNGs first, then re-render the video**, otherwise the video shows the old screens.
 
 ## Pages in `matiapay.fig`
 

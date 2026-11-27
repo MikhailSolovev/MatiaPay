@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MatiaPay Promo</title>
+<!--
+  MatiaPay promo, 1920x1080, timed to the voice-over. Built from the screen exports in ../exports (source: ../matiapay.fig).
+  Open in a browser to watch it loop. For video rendering, window.renderAt(t) draws the frame at t seconds.
+-->
+<style>
+@font-face{font-family:"Poppins";src:url("../fonts/Poppins-Regular.ttf");font-weight:400}
+@font-face{font-family:"Poppins";src:url("../fonts/Poppins-Medium.ttf");font-weight:500}
+@font-face{font-family:"Poppins";src:url("../fonts/Poppins-SemiBold.ttf");font-weight:600}
+@font-face{font-family:"Poppins";src:url("../fonts/Poppins-Bold.ttf");font-weight:700}
+@font-face{font-family:"Poppins";src:url("../fonts/Poppins-ExtraBold.ttf");font-weight:800}
+:root{--ink:#121416;--ink2:#62666B;--accent:#FF5000;--accent-text:#C43C00;--bg:#F2F5FA}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0b0c0d}
+body{font-family:"Poppins",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;display:grid;place-items:center;min-height:100vh;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);transform-origin:0 0}
+.layer{position:absolute;will-change:transform,opacity}
+.blob{position:absolute;border-radius:50%;filter:blur(40px)}
+.word{font-weight:800;letter-spacing:-3px}
+.word .pay{color:var(--accent)}
+.phone{position:absolute;width:409px;height:860px;filter:drop-shadow(0 40px 50px rgba(18,20,22,.18))}
+.phone img{position:absolute;inset:0;width:100%;height:100%}
+.eyebrow{font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text)}
+.headline{font-size:66px;line-height:76px;font-weight:700;letter-spacing:-1px}
+.sub{font-size:30px;line-height:42px;color:var(--ink2);font-weight:400}
+.swap{position:absolute;left:0;top:0;width:100%}
+.pill{display:inline-flex;align-items:center;gap:12px;height:60px;padding:0 26px;border-radius:30px;background:#fff;
+  box-shadow:0 12px 30px rgba(18,20,22,.10);font-size:24px;font-weight:600}
+.pill i{width:12px;height:12px;border-radius:50%;background:var(--accent)}
+.card{position:absolute;top:0;width:300px;height:330px;border-radius:28px;background:#fff;padding:34px 30px;
+  box-shadow:0 18px 40px rgba(18,20,22,.08)}
+.card .ic{width:64px;height:64px;border-radius:18px;background:#FFE3D6;display:grid;place-items:center;color:var(--accent)}
+.card .ic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:38px;font-weight:700;margin-top:30px;letter-spacing:-.5px}
+.card p{font-size:22px;line-height:31px;color:var(--ink2);margin-top:10px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="blob" style="width:900px;height:900px;left:-300px;top:-420px;background:#FFE6D6"></div>
+  <div class="blob" style="width:700px;height:700px;right:-260px;bottom:-360px;background:#FFFFFF"></div>
+
+  <!-- S1 title -->
+  <div class="layer" id="title" style="left:0;right:0;top:390px;text-align:center">
+    <div class="word" style="font-size:150px;line-height:160px">Matia<span class="pay">Pay</span></div>
+    <div id="tagline" class="sub" style="font-size:40px;margin-top:18px;color:var(--ink)">Pay with your face.</div>
+  </div>
+
+  <!-- S2 promise -->
+  <div class="layer" id="promise" style="left:0;right:0;top:430px;display:flex;justify-content:center;gap:56px">
+    <div class="headline" id="p1" style="font-size:96px;line-height:110px">No card.</div>
+    <div class="headline" id="p2" style="font-size:96px;line-height:110px">No phone.</div>
+    <div class="headline" id="p3" style="font-size:96px;line-height:110px;color:var(--accent-text)">No PIN.</div>
+  </div>
+
+  <!-- phones -->
+  <div class="phone layer" id="phoneA" style="left:436px;top:110px"></div>
+  <div class="phone layer" id="phoneB" style="left:436px;top:110px"></div>
+  <div class="layer" id="badge" style="left:870px;top:640px"><div class="pill"><i></i>A new random sign every payment</div></div>
+
+  <!-- captions -->
+  <div class="layer" id="capA" style="left:1000px;top:330px;width:780px">
+    <div class="eyebrow">Once</div>
+    <div class="headline" style="margin-top:18px">Sign up once.</div>
+    <div style="position:relative;height:130px;margin-top:22px" id="capAsubs">
+      <div class="swap sub">Everything happens in the MatiaPay app.</div>
+      <div class="swap sub">Say yes to exactly what we keep.<br>Nothing is collected before that.</div>
+      <div class="swap sub">Scan your ID and take a selfie.<br>One person, one account.</div>
+      <div class="swap sub">Link your card through our licensed partner.<br>Face pay is ready.</div>
+    </div>
+  </div>
+  <div class="layer" id="capB" style="left:1000px;top:330px;width:780px">
+    <div class="eyebrow">At the till</div>
+    <div style="position:relative;height:300px;margin-top:18px" id="capBsubs">
+      <div class="swap"><div class="headline">The shop types<br>the amount.</div><div class="sub" style="margin-top:22px">On its own iPhone. No terminal to buy.</div></div>
+      <div class="swap"><div class="headline">Turns the phone<br>to you.</div><div class="sub" style="margin-top:22px">It knows when it sees a face.</div></div>
+      <div class="swap"><div class="headline">You show<br>the sign.</div><div class="sub" style="margin-top:22px">Proof that it's you, and that you mean it.</div></div>
+      <div class="swap"><div class="headline">Checked in<br>a moment.</div><div class="sub" style="margin-top:22px">Gesture, live person, face match.</div></div>
+      <div class="swap"><div class="headline">Paid.</div><div class="sub" style="margin-top:22px">Nothing came out of your pocket.</div></div>
+    </div>
+  </div>
+
+  <!-- S5 pillars -->
+  <div class="layer" id="pillarsHead" style="left:0;right:0;top:200px;text-align:center">
+    <div class="headline">Payments that just work.</div>
+  </div>
+  <div class="layer" id="pillars" style="left:150px;top:400px;width:1620px;height:330px">
+    <div class="card" style="left:0"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><path d="M9 9.5v1M15 9.5v1M12.2 9.5v3.6h-1"/><path d="M9.2 15.6c1.6 1.2 4 1.2 5.6 0"/></svg></div><h3>Easy</h3><p>Look at the screen, show the sign. That's it.</p></div>
+    <div class="card" style="left:330px"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9.3 11.6L7.1 4.7a1.3 1.3 0 0 1 2.5-.8l2 6.2"/><path d="M11.7 10.1l1.3-6.3a1.3 1.3 0 0 1 2.6.5l-1.2 6.4"/><path d="M14.4 10.7c1.4-.3 2.6.6 2.6 2v1.4"/><path d="M7.7 12.5c-1.1.5-1.5 1.8-.9 2.9l1.4 2.6c.9 1.6 2.4 2.5 4.2 2.5h.8c2.6 0 4.6-2.1 4.6-4.6v-2.1"/><path d="M9.3 11.6c.9-.6 2.1-.6 3 .1l.6.5"/></svg></div><h3>Convenient</h3><p>No card, phone or PIN in your hands.</p></div>
+    <div class="card" style="left:660px"><div class="ic"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 5h3"/></svg></div><h3>Cheap</h3><p>No terminal to buy: it runs on the shop's iPhone.</p></div>
+    <div class="card" style="left:990px"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.8"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg></div><h3>Compliant</h3><p>Explicit consent. Delete your face data anytime.</p></div>
+    <div class="card" style="left:1320px"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.8v5.6c0 4.4-2.9 7.9-7 9.6-4.1-1.7-7-5.2-7-9.6V5.8z"/><path d="M8.8 12.2l2.3 2.3 4.3-4.6"/></svg></div><h3>Secure</h3><p>Live-person check and a random sign every time.</p></div>
+  </div>
+
+  <!-- S6 end card -->
+  <div class="phone layer" id="endL" style="left:130px;top:150px"><img src="../exports/checkout/m05-paid.png" alt=""></div>
+  <div class="phone layer" id="endR" style="left:1381px;top:150px"><img src="../exports/checkout/c09-payment-done.png" alt=""></div>
+  <div class="layer" id="end" style="left:0;right:0;top:400px;text-align:center">
+    <div class="word" style="font-size:120px;line-height:130px">Matia<span class="pay">Pay</span></div>
+    <div class="sub" style="font-size:38px;margin-top:16px;color:var(--ink)">Pay with your face.</div>
+    <div class="sub" style="font-size:22px;margin-top:40px">Easy · Convenient · Cheap · Compliant · Secure</div>
+  </div>
+</div>
+
+<script>
+// Timeline in seconds. Generated from the voice-over clip lengths (see design/README.md, "Promo video").
+const T = {"title":0,"promise":6.637,"np":[6.937,8.012,9.268],"e1":10.928,"e2":14.401,"e3":18.106,"e4":24.339,"k1":27.659,"k2":33.945,"k3":36.242,"k4":45.152,"k5":49.529,"pillars":53.265,"p":[54.165,54.942,56.106,56.972,58.157],"end":60.214,"dur":65.1};
+const SCREENS = {
+  phoneA: [['enrolment/c01-welcome', T.e1], ['enrolment/c02-consent', T.e2], ['enrolment/c05-selfie', T.e3], ['enrolment/c07-face-pay-ready', T.e4]],
+  phoneB: [['checkout/m01-amount-entry', T.k1], ['checkout/m02-turn-to-customer', T.k2], ['checkout/m03-show-gesture', T.k3], ['checkout/m04-checking', T.k4], ['checkout/m05-paid', T.k5]],
+};
+
+for (const [id, list] of Object.entries(SCREENS))
+  document.getElementById(id).innerHTML = list.map(([src]) => `<img src="../exports/${src}.png" alt="">`).join('');
+
+const $ = id => document.getElementById(id);
+const clamp = x => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const out3 = x => 1 - Math.pow(1 - x, 3);
+const io3 = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+// opacity of a block that fades in over [a,b] and out over [c,d]
+const vis = (t, a, b, c, d) => out3(seg(t, a, b)) * (1 - io3(seg(t, c, d)));
+const set = (el, o, tf) => { el.style.opacity = o; el.style.transform = tf || 'none'; el.style.visibility = o > 0.001 ? 'visible' : 'hidden'; };
+
+// Phone screens: dissolve, the next screen fades in over the current one.
+function dissolve(children, starts, t) {
+  children.forEach((el, i) => {
+    const a = starts[i], next = starts[i + 1] ?? Infinity;
+    const k = i === 0 ? 1 : out3(seg(t, a - 0.3, a));
+    set(el, t >= next || t < a - 0.3 ? 0 : k);
+  });
+}
+// Text: one at a time. The current line slides up and out, then the next slides in. Never overlapping.
+function swap(children, starts, t) {
+  children.forEach((el, i) => {
+    const a = starts[i], next = starts[i + 1] ?? Infinity;
+    const kin = i === 0 ? 1 : out3(seg(t, a, a + 0.45));
+    const kout = io3(seg(t, next - 0.3, next));
+    const o = t < a ? 0 : kin * (1 - kout);
+    set(el, o, `translateY(${(1 - kin) * 26 - kout * 18}px)`);
+  });
+}
+
+function renderAt(t) {
+  // Title, thesis
+  set($('title'), vis(t, 0.1, 0.9, T.promise - 0.5, T.promise), `scale(${0.94 + 0.06 * out3(seg(t, 0.1, 1.2))})`);
+  $('tagline').style.opacity = out3(seg(t, 0.7, 1.5));
+
+  // Promise words, each on its spoken word
+  const pOut = 1 - io3(seg(t, T.e1 - 0.6, T.e1 - 0.1));
+  set($('promise'), t > T.promise - 0.1 && pOut > 0 ? 1 : 0);
+  ['p1', 'p2', 'p3'].forEach((id, i) => {
+    const k = out3(seg(t, T.np[i] - 0.15, T.np[i] + 0.35));
+    set($(id), k * pOut, `translateY(${(1 - k) * 40}px)`);
+  });
+
+  // Sign up once: phone A + caption A
+  const aIn = out3(seg(t, T.e1 - 0.3, T.e1 + 0.5)), aOut = io3(seg(t, T.k1 - 0.6, T.k1));
+  set($('phoneA'), aIn * (1 - aOut), `translateY(${(1 - aIn) * 160}px) translateX(${-aOut * 120}px)`);
+  dissolve([...$('phoneA').children], SCREENS.phoneA.map(s => s[1]), t);
+  set($('capA'), vis(t, T.e1, T.e1 + 0.7, T.k1 - 0.7, T.k1 - 0.2), `translateX(${(1 - out3(seg(t, T.e1, T.e1 + 0.7))) * 40}px)`);
+  swap([...$('capAsubs').children], [T.e1, T.e2, T.e3, T.e4], t);
+
+  // At the till: phone B + caption B + badge
+  const bIn = out3(seg(t, T.k1 - 0.2, T.k1 + 0.6)), bOut = io3(seg(t, T.pillars - 0.6, T.pillars));
+  const zoom = 1 + 0.06 * io3(seg(t, T.k3, T.k3 + 0.8)) * (1 - io3(seg(t, T.k4 - 0.6, T.k4)));
+  set($('phoneB'), bIn * (1 - bOut), `translateX(${(1 - bIn) * 120 - bOut * 120}px) scale(${zoom})`);
+  dissolve([...$('phoneB').children], SCREENS.phoneB.map(s => s[1]), t);
+  set($('capB'), vis(t, T.k1, T.k1 + 0.7, T.pillars - 0.7, T.pillars - 0.2), `translateX(${(1 - out3(seg(t, T.k1, T.k1 + 0.7))) * 40}px)`);
+  swap([...$('capBsubs').children], [T.k1, T.k2, T.k3, T.k4, T.k5], t);
+  const b0 = T.k3 + 1.2;
+  set($('badge'), vis(t, b0, b0 + 0.5, T.k4 - 0.6, T.k4 - 0.2), `translateY(${(1 - out3(seg(t, b0, b0 + 0.5))) * 20}px)`);
+
+  // Pillars, each card on its spoken word
+  const qOut = 1 - io3(seg(t, T.end - 0.6, T.end - 0.1));
+  set($('pillarsHead'), out3(seg(t, T.pillars, T.pillars + 0.7)) * qOut, `translateY(${(1 - out3(seg(t, T.pillars, T.pillars + 0.7))) * 30}px)`);
+  set($('pillars'), t > T.pillars && qOut > 0 ? 1 : 0);
+  [...$('pillars').children].forEach((c, i) => {
+    const k = out3(seg(t, T.p[i] - 0.15, T.p[i] + 0.5));
+    set(c, k * qOut, `translateY(${(1 - k) * 60}px)`);
+  });
+
+  // End card
+  const e = out3(seg(t, T.end, T.end + 0.9));
+  set($('end'), e, `scale(${0.96 + 0.04 * e})`);
+  const l = out3(seg(t, T.end + 0.2, T.end + 1.1)), r = out3(seg(t, T.end + 0.4, T.end + 1.3));
+  set($('endL'), l, `translateX(${-(1 - l) * 80}px) rotate(-6deg)`);
+  set($('endR'), r, `translateX(${(1 - r) * 80}px) rotate(6deg)`);
+}
+window.renderAt = renderAt;
+window.DURATION = T.dur;
+
+// live preview: fit the stage to the window and loop (silent; the voice-over is only in the MP4)
+if (!location.search.includes('render')) {
+  const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); $('stage').style.transform = `scale(${s})`; $('stage').style.marginRight = `${1920 * (s - 1)}px`; $('stage').style.marginBottom = `${1080 * (s - 1)}px`; };
+  addEventListener('resize', fit); fit();
+  const t0 = performance.now();
+  const loop = now => { renderAt(((now - t0) / 1000) % T.dur); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+} else {
+  document.body.style.display = 'block';
+  renderAt(0);
+}
+</script>
+</body>
+</html>
