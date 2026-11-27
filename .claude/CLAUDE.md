@@ -6,7 +6,7 @@ Payments authorised by facial recognition.
 
 - `app/` — source code (empty so far).
 - `product/` — product management docs: vision, strategy, discovery, requirements, roadmap, compliance, metrics, decisions, releases. Start at `product/README.md`.
-- `design/` — screens for the customer app and the merchant app, designed in Google Stitch; ready Stitch prompts in each app's `stitch-prompts.md`. Start at `design/README.md`.
+- `design/` — all screens of both apps in one file, `design/matiapay.fig` (one page per journey, edited in OpenPencil), drafted in Google Stitch from `design/prompts/`. Start at `design/README.md`.
 - `prompts/` — reusable prompts (PRD writing and prioritisation, compliance research); fill the `{{...}}` inputs first.
 
 ## Working rules
