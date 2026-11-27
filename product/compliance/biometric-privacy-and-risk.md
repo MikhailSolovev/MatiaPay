@@ -18,8 +18,8 @@ TBD — determines which of the regimes below apply.
 ## Consent and data handling
 
 - **Consent:** explicit, separate from terms of service, easy to withdraw. Wording: TBD
-- **What we store:** face template vs. raw image — default to template only, raw images discarded. Decision: TBD
-- **Retention and deletion:** TBD; a user can delete their face data at any time
+- **What we store:** face template in MongoDB **and** the enrolment photo in S3 (private bucket, SSE-KMS), so templates can be re-computed when the model changes ([decision 0001](../decisions/0001-research-models-for-mvp.md)). Raw photos are a bigger liability than templates; whether this is allowed in the launch region is *confirm*. Payment-time frames are not stored. Government ID at enrolment ([decision 0003](../decisions/0003-government-id-at-enrolment.md)): ID images in S3, an HMAC `idKey` for duplicate checks in MongoDB, the plain document number only if KYC requires it, encrypted. Which documents and how long to keep them: *confirm*.
+- **Retention and deletion:** TBD; a user can delete their face data at any time — template and S3 photo are deleted together
 - **Access and encryption:** TBD
 - **Minors / people who cannot consent:** TBD
 
@@ -30,7 +30,10 @@ TBD — determines which of the regimes below apply.
 | Spoofing | Photo, video or mask presented to the camera | Liveness detection | open |
 | Look-alikes / false accepts | Wrong person charged | Match threshold, amount limits, step-up | open |
 | Template breach | Stolen face templates cannot be rotated like a password | Encryption, separate storage, breach plan | open |
-| Account takeover at enrolment | Attacker enrols their face on a victim's account | Verify identity and payment method at enrolment | open |
+| Merchant-side fraud | MVP runs on the merchant's own iPhone ([decision 0002](../decisions/0002-iphone-app-as-mvp-terminal.md)); a dishonest merchant replays a customer's video to charge them | Server-issued gesture + nonce, App Attest, TrueDepth depth check, merchant limits and payout delay | open |
+| Photo breach | Leaked enrolment photos from S3 can be used for spoofing elsewhere | Private bucket, SSE-KMS, access only by the re-embed job and enrolment service, access logging | open |
+| Account takeover at enrolment | Attacker enrols their face on a victim's account | Selfie matched 1:1 to the government ID photo, NFC chip check where available, verify payment method | open |
+| Duplicate accounts | One person enrols twice (same ID, or two different documents) | Unique `idKey` per document + face duplicate search at enrolment, mismatches to manual review | open |
 | Bias | Accuracy differs across demographic groups | Measure per group before launch | open |
 
 ## Pre-release gate
