@@ -1,0 +1,2 @@
+# Design source files are binary: no text diff or merge
+*.fig binary

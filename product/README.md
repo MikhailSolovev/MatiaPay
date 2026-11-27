@@ -1,6 +1,6 @@
 # MatiaPay — Product
 
-Product management docs for MatiaPay: paying with your face. Code lives in [`../app`](../app); the *what* and *why* live here.
+Product management docs for MatiaPay: paying with your face. Code lives in [`../app`](../app), screens in [`../design`](../design/README.md); the *what* and *why* live here.
 
 ## Layout
 
