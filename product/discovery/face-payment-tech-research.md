@@ -152,7 +152,7 @@ flowchart LR
         S3[(S3: enrolment photos + payment evidence, SSE-KMS)]
     end
     APP[Customer app]
-    ACQ[Acquirer / card scheme]
+    ACQ[JCC payment gateway]
 
     API -- "challenge: gesture + nonce" --> UI
     MP -- "face frames + depth + gesture result (TLS)" --> API
@@ -231,7 +231,7 @@ sequenceDiagram
     participant API as Backend
     participant DB as MongoDB
     participant S3 as S3 (evidence)
-    participant A as Acquirer
+    participant A as JCC gateway
 
     C->>T: Enter amount
     T->>API: Start payment (amount)
@@ -246,15 +246,15 @@ sequenceDiagram
     DB-->>API: Candidates + scores
     API->>API: Decision (score, margin, amount)
     alt Approve
-        API->>A: Authorise payment
-        A-->>API: Approved
+        API->>A: register.do + paymentOrderBinding.do (bindingId, tii = F)
+        A-->>API: Approved (or 3DS, see JCC doc)
         API-->>T: Paid ✓
     else Step-up
         API-->>T: Ask PIN / phone confirmation
         P->>T: Enter PIN
         T->>API: PIN
-        API->>A: Authorise payment
-        A-->>API: Approved
+        API->>A: register.do + paymentOrderBinding.do (bindingId, tii = F)
+        A-->>API: Approved (or 3DS, see JCC doc)
         API-->>T: Paid ✓
     else Decline
         API-->>T: Not recognised, pay another way
