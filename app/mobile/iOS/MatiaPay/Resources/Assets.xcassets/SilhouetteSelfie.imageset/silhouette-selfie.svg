@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="250" height="330" viewBox="0 0 250 330">
+  <defs>
+    <linearGradient id="grad0" x1="0" y1="0.5" x2="1" y2="0.5" gradientUnits="objectBoundingBox" gradientTransform="matrix(0 1 -1 0 0.5 0)">
+      <stop offset="0%" stop-color="#B4B7BB"/>
+      <stop offset="100%" stop-color="#6E7176"/>
+    </linearGradient>
+    <linearGradient id="grad1" x1="0" y1="0.5" x2="1" y2="0.5" gradientUnits="objectBoundingBox" gradientTransform="matrix(0 1 -1 0 0.5 0)">
+      <stop offset="0%" stop-color="#B4B7BB"/>
+      <stop offset="100%" stop-color="#6E7176"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <g transform="translate(62.5, 67.5)">
+      <path d="M0 62.5C0 97.02 27.98 125 62.5 125C97.02 125 125 97.02 125 62.5C125 27.98 97.02 0 62.5 0C27.98 0 0 27.98 0 62.5Z" fill="url(#grad0)"/>
+    </g>
+    <g transform="translate(22.5, 210)">
+      <path d="M0 105C5 37.5 50 0 102.5 0C155 0 200 37.5 205 105L0 105Z" fill="url(#grad1)"/>
+    </g>
+  </g>
+</svg>

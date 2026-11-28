@@ -1,0 +1,15 @@
+version: '3'
+
+tasks:
+  kit:test:
+    desc: Run the tests of Packages/MatiaPayKit on the Mac (gRPC layer, gestures, MRZ, frames, depth); no simulator needed
+    dir: Packages/MatiaPayKit
+    cmds:
+      - swift test
+
+  test:
+    desc: Run the app's unit tests and the UI test of every screen on an iPhone simulator (needs an iOS simulator runtime; SIMULATOR picks the device)
+    vars:
+      SIMULATOR: '{{.SIMULATOR | default "iPhone 17 Pro"}}'
+    cmds:
+      - xcodebuild test -project MatiaPay.xcodeproj -scheme MatiaPay -destination 'platform=iOS Simulator,name={{.SIMULATOR}}' -derivedDataPath DerivedData -resultBundlePath DerivedData/Test.xcresult

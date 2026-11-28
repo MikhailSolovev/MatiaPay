@@ -1,0 +1,10 @@
+// Release.xcconfig: the Release configuration of the project (all targets). Archive uses it.
+#include "Base.xcconfig"
+
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+SWIFT_COMPILATION_MODE = wholemodule
+ENABLE_NS_ASSERTIONS = NO
+VALIDATE_PRODUCT = YES
+
+// Optional, git-ignored. Must stay the last line so that it overrides everything above.
+#include? "Local.xcconfig"

@@ -10,6 +10,9 @@ includes:
   face:
     taskfile: ./app/backend/face
     dir: ./app/backend/face
+  ios:
+    taskfile: ./app/mobile/iOS
+    dir: ./app/mobile/iOS
 
 tasks:
   up:

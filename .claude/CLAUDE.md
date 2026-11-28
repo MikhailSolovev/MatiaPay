@@ -4,7 +4,7 @@ Payments authorised by facial recognition.
 
 ## Layout
 
-- `app/` — source code: `backend/core/` (Go API + orchestrator for the merchant and customer apps), `backend/face/` (Python face models), `proto/` (gRPC contracts, plus the generated Go/Swift/Python code in `proto/gen/` that every app imports), `mobile/iOS/`, `hackathon-web-demo/` (stage demo, not the MVP), `docs/decisions/` (technical decision log). Start at `app/docs/decisions/`.
+- `app/` — source code: `backend/core/` (Go API + orchestrator for the merchant and customer apps), `backend/face/` (Python face models), `proto/` (gRPC contracts, plus the generated Go/Swift/Python code in `proto/gen/` that every app imports), `mobile/iOS/` (the one iOS app for both modes; start at `app/mobile/iOS/README.md`), `hackathon-web-demo/` (stage demo, not the MVP), `docs/decisions/` (technical decision log). Start at `app/docs/decisions/`.
 - `product/` — product management docs: vision, strategy, discovery, requirements, roadmap, compliance, metrics, decisions, releases. Start at `product/README.md`.
 - `design/` — all screens of the app (one app, customer and merchant modes, product decision 0010) in one file, `design/matiapay.fig` (the source of truth, one page per journey, edited in OpenPencil), PNG exports in `design/exports/`. Start at `design/README.md`.
 - `prompts/` — reusable prompts (PRD writing and prioritisation, compliance research); fill the `{{...}}` inputs first.

@@ -1,0 +1,17 @@
+// Copy to Config/Local.xcconfig (git-ignored) and fill in. Every line is optional.
+
+// Your own Apple Developer team id (10 characters). Never commit it.
+// DEVELOPMENT_TEAM = XXXXXXXXXX
+
+// A bundle id your team owns, if com.matiapay.app is not registered to it.
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.matiapay
+
+// Backend the app talks to. A phone cannot reach "localhost": use the Mac's LAN address
+// or the deployed host.
+// MATIAPAY_API_HOST = 192.168.1.20
+// MATIAPAY_API_PORT = 8080
+// MATIAPAY_API_TLS = NO
+
+// Static bearer tokens from the backend config (merchant.tokens, customer.tokens).
+// MATIAPAY_MERCHANT_TOKEN = ...
+// MATIAPAY_CUSTOMER_TOKEN = ...

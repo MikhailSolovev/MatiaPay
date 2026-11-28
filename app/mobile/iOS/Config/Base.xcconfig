@@ -1,0 +1,46 @@
+// Base.xcconfig: settings shared by both configurations and by all three targets.
+// Do not change these in Xcode's Build Settings or Signing tabs: Xcode would write a
+// target-level copy into project.pbxproj and that copy silently wins over this file.
+
+// ---- Identity and versions -------------------------------------------------------------
+PRODUCT_BUNDLE_IDENTIFIER = com.matiapay.app
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// ---- Signing ---------------------------------------------------------------------------
+// DEVELOPMENT_TEAM stays empty in git. Put your own team id in Config/Local.xcconfig.
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+
+// ---- Platform: iPhone only, iOS 26 -----------------------------------------------------
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+TARGETED_DEVICE_FAMILY = 1
+SUPPORTS_MACCATALYST = NO
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
+SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO
+
+// ---- Swift 6 language mode (strict concurrency is always "complete" in this mode) ------
+SWIFT_VERSION = 6.0
+
+// ---- Xcode 26.5 new-project defaults that matter for a Swift-only app ------------------
+ALWAYS_SEARCH_USER_PATHS = NO
+CLANG_ENABLE_MODULES = YES
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES
+LOCALIZATION_PREFERS_STRING_CATALOGS = YES
+COPY_PHASE_STRIP = NO
+
+// ---- Runtime configuration: xcconfig -> Config/Info.plist -> AppConfig.swift -----------
+// Defaults point at the backend on this Mac (docker compose). Override in Local.xcconfig.
+MATIAPAY_API_HOST = localhost
+MATIAPAY_API_PORT = 8080
+MATIAPAY_API_TLS = NO
+MATIAPAY_MERCHANT_TOKEN =
+MATIAPAY_CUSTOMER_TOKEN =
+// JCC's gateway for the card form and 3-D Secure: the test gateway until we go live.
+MATIAPAY_JCC_GATEWAY = https:/$()/gateway-test.jcc.com.cy/payment
+// "//" starts a comment in an xcconfig file, so a URL is written with an empty $() between
+// the two slashes. The built Info.plist contains https://matiapay.com/privacy.
+MATIAPAY_PRIVACY_URL = https:/$()/matiapay.com/privacy
