@@ -1,0 +1,9 @@
+# Local run (tech 0004). Databases are cloud services and are not started here (tech 0005).
+services:
+  face:
+    build:
+      context: .
+      dockerfile: app/backend/face/Dockerfile
+    ports:
+      # Loopback only: the service has no authentication. Containers reach it as face:50051.
+      - "127.0.0.1:50051:50051"

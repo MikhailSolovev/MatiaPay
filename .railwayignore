@@ -1,0 +1,7 @@
+# `railway up` sends the repo root (the images build from it, tech 0012) minus .gitignore and these:
+# nothing below is needed to build a service.
+design/
+product/
+prompts/
+app/mobile/
+app/hackathon-web-demo/

@@ -1,0 +1,38 @@
+version: '3'
+
+env:
+  # Generated gRPC code is imported from app/proto/gen/python (tech 0009).
+  PYTHONPATH: ../../proto/gen/python
+
+tasks:
+  install:
+    desc: Create the virtualenv and install the face service dependencies
+    cmds:
+      - python3 -m venv venv
+      - venv/bin/pip install -r requirements-dev.txt
+
+  models:
+    desc: Download SCRFD, ArcFace and MiniFAS into models/ (about 290 MB, research-only licence, not committed)
+    cmds:
+      - mkdir -p models/buffalo_l
+      - curl -fL -o models/buffalo_l.zip https://github.com/deepinsight/insightface/releases/download/model-zoo/buffalo_l.zip
+      - curl -fL -o models/MiniFASNetV2.onnx https://github.com/yakhyo/face-anti-spoofing/releases/download/weights/MiniFASNetV2.onnx
+      - curl -fL -o models/MiniFASNetV1SE.onnx https://github.com/yakhyo/face-anti-spoofing/releases/download/weights/MiniFASNetV1SE.onnx
+      - shasum -a 256 -c models.sha256
+      - unzip -o models/buffalo_l.zip det_10g.onnx w600k_r50.onnx -d models/buffalo_l
+      - rm models/buffalo_l.zip
+    status:
+      - test -f models/buffalo_l/det_10g.onnx
+      - test -f models/buffalo_l/w600k_r50.onnx
+      - test -f models/MiniFASNetV2.onnx
+      - test -f models/MiniFASNetV1SE.onnx
+
+  run:
+    desc: Run the face service on 127.0.0.1:50051 (FACE_ADDR to change)
+    cmds:
+      - venv/bin/python server.py
+
+  test:
+    desc: Test the face service (the model tests are skipped until `task face:models` has run)
+    cmds:
+      - venv/bin/pytest -q

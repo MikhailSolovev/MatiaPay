@@ -4,3 +4,17 @@ includes:
   proto:
     taskfile: ./app/proto
     dir: ./app/proto
+  face:
+    taskfile: ./app/backend/face
+    dir: ./app/backend/face
+
+tasks:
+  up:
+    desc: Build and start the services with Docker Compose (the first build downloads the face models, about 290 MB)
+    cmds:
+      - docker compose up --build -d
+
+  down:
+    desc: Stop the Docker Compose services
+    cmds:
+      - docker compose down

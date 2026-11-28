@@ -1,0 +1,8 @@
+insightface==2.1
+# insightface 2.1 aligns faces with an API that scikit-image removes in 2.2.
+scikit-image==0.26.0
+onnxruntime==1.32.0
+opencv-python==5.1.0.95
+numpy==2.5.5
+grpcio==1.85.4
+protobuf==7.36.2
