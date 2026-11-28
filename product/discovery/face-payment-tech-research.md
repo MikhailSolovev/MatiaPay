@@ -24,7 +24,7 @@ For the MVP we take the **most accurate open models, including research-only one
 | Passive liveness | **Silent-Face-Anti-Spoofing / MiniFAS** (Minivision) | Server | Apache 2.0 (confirm upstream) | Certified liveness vendor, if the acquirer requires ISO/IEC 30107-3 |
 | Gesture + face landmarks (live feedback) | **MediaPipe** Gesture Recognizer, Hand Landmarker, Face Landmarker (iOS SDK) | Merchant iPhone | Apache 2.0 SDK (check model bundle terms) | Keep |
 | Depth liveness (extra signal) | **TrueDepth front camera** depth map (`AVCaptureDepthDataOutput`) | Merchant iPhone | Apple platform API | Keep |
-| ID document reading (enrolment) | **Apple Vision** text recognition for the MRZ / printed fields; **NFCPassportReader** for the chip of e-passports and chip IDs | Customer iPhone | Apple platform API; NFCPassportReader MIT (confirm) | Paid KYC vendor (Onfido, Veriff, Sumsub…) if the regulator or acquirer requires it |
+| ID document reading (enrolment) | **Apple Vision** text recognition for the MRZ / printed fields. The chip is not read: [decision 0009](../decisions/0009-id-chip-not-read-in-the-mvp.md) | Customer iPhone | Apple platform API | Paid KYC vendor (Onfido, Veriff, Sumsub…) if the regulator or acquirer requires it |
 | Template store + 1:N search | **MongoDB `$vectorSearch`** | Atlas, or self-managed Community/Enterprise 8.2+ with `mongot` (GA June 2026) | Server/Atlas terms; `mongot` is SSPL | Keep |
 
 Why this split: the iPhone only does what needs instant on-screen feedback (gesture, face in frame) and what only the device can give (the depth map). Matching and liveness decisions run on the server, so a model swap means one server deploy, not an App Store release.
@@ -92,7 +92,6 @@ db.face_templates.aggregate([
   idKey: "hex",          // HMAC-SHA256(secret in KMS, country|docType|docNumber), normalised
   country: "MX",
   docType: "passport",   // passport | national_id | ...
-  chipVerified: true,    // data signed by the issuing state (NFC passive authentication)
   idPhotoKey: "s3://…",  // ID images in S3, like the selfie
   createdAt: ISODate
 }
@@ -177,9 +176,9 @@ sequenceDiagram
     participant S3 as S3 (photos)
 
     U->>App: Sign up, give explicit consent (biometrics, ID data, photo storage)
-    U->>App: Scan ID: MRZ / printed fields, NFC chip if the document has one
-    App->>API: ID data + ID photo (+ chip signature)
-    API->>API: Verify chip signature, normalise, idKey = HMAC(country, type, number)
+    U->>App: Scan ID: MRZ / printed fields
+    App->>API: ID data + ID photo
+    API->>API: Normalise, idKey = HMAC(country, type, number)
     API->>DB: Find identities by idKey
     alt ID already used by another account
         API-->>App: Reject, flag for review

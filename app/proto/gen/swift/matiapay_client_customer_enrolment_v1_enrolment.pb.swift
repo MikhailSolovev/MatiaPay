@@ -152,38 +152,6 @@ public nonisolated struct Matiapay_Client_Customer_Enrolment_V1_SubmitIdDocument
   /// JPEG of the photo page or front side.
   public var documentImage: Data = Data()
 
-  /// Set when the document has an NFC chip.
-  public var chip: Matiapay_Client_Customer_Enrolment_V1_ChipData {
-    get {_chip ?? Matiapay_Client_Customer_Enrolment_V1_ChipData()}
-    set {_chip = newValue}
-  }
-  /// Returns true if `chip` has been explicitly set.
-  public var hasChip: Bool {self._chip != nil}
-  /// Clears the value of `chip`. Subsequent reads from it will return its default value.
-  public mutating func clearChip() {self._chip = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _chip: Matiapay_Client_Customer_Enrolment_V1_ChipData? = nil
-}
-
-/// Raw data groups from the chip, for passive authentication on the server.
-public nonisolated struct Matiapay_Client_Customer_Enrolment_V1_ChipData: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  /// Document Security Object, signed by the issuing state.
-  public var sod: Data = Data()
-
-  /// MRZ data.
-  public var dg1: Data = Data()
-
-  /// Face photo.
-  public var dg2: Data = Data()
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -295,7 +263,7 @@ nonisolated extension Matiapay_Client_Customer_Enrolment_V1_GiveConsentResponse:
 
 nonisolated extension Matiapay_Client_Customer_Enrolment_V1_SubmitIdDocumentRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SubmitIdDocumentRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mrz\0\u{3}document_image\0\u{1}chip\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mrz\0\u{3}document_image\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -305,73 +273,24 @@ nonisolated extension Matiapay_Client_Customer_Enrolment_V1_SubmitIdDocumentRequ
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.mrz) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.documentImage) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._chip) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.mrz.isEmpty {
       try visitor.visitSingularStringField(value: self.mrz, fieldNumber: 1)
     }
     if !self.documentImage.isEmpty {
       try visitor.visitSingularBytesField(value: self.documentImage, fieldNumber: 2)
     }
-    try { if let v = self._chip {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Matiapay_Client_Customer_Enrolment_V1_SubmitIdDocumentRequest, rhs: Matiapay_Client_Customer_Enrolment_V1_SubmitIdDocumentRequest) -> Bool {
     if lhs.mrz != rhs.mrz {return false}
     if lhs.documentImage != rhs.documentImage {return false}
-    if lhs._chip != rhs._chip {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Matiapay_Client_Customer_Enrolment_V1_ChipData: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ChipData"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}sod\0\u{1}dg1\0\u{1}dg2\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.sod) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.dg1) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.dg2) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.sod.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sod, fieldNumber: 1)
-    }
-    if !self.dg1.isEmpty {
-      try visitor.visitSingularBytesField(value: self.dg1, fieldNumber: 2)
-    }
-    if !self.dg2.isEmpty {
-      try visitor.visitSingularBytesField(value: self.dg2, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Matiapay_Client_Customer_Enrolment_V1_ChipData, rhs: Matiapay_Client_Customer_Enrolment_V1_ChipData) -> Bool {
-    if lhs.sod != rhs.sod {return false}
-    if lhs.dg1 != rhs.dg1 {return false}
-    if lhs.dg2 != rhs.dg2 {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

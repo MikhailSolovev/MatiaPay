@@ -1,6 +1,6 @@
 # 0003: Collect a government ID at enrolment
 
-- **Status:** accepted
+- **Status:** accepted; the NFC chip is not read: [0009](0009-id-chip-not-read-in-the-mvp.md)
 - **Date:** 2026-11-27
 - **Deciders:** product owner
 
@@ -15,7 +15,7 @@ Face matching at checkout is 1:N, so one person holding two accounts breaks it a
 
 ## Decision
 
-Option 2. The customer app reads the ID (MRZ / printed fields with Apple Vision, the NFC chip where the document has one). The backend stores an HMAC `idKey` with a unique index in MongoDB, and ID images in S3 next to the selfie.
+Option 2. The customer app reads the ID (MRZ / printed fields with Apple Vision). The backend stores an HMAC `idKey` with a unique index in MongoDB, and ID images in S3 next to the selfie.
 
 ## Consequences
 

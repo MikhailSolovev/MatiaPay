@@ -226,8 +226,6 @@ type SubmitIdDocumentRequest struct {
 	Mrz string `protobuf:"bytes,1,opt,name=mrz,proto3" json:"mrz,omitempty"`
 	// JPEG of the photo page or front side.
 	DocumentImage []byte `protobuf:"bytes,2,opt,name=document_image,json=documentImage,proto3" json:"document_image,omitempty"`
-	// Set when the document has an NFC chip.
-	Chip          *ChipData `protobuf:"bytes,3,opt,name=chip,proto3" json:"chip,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -276,77 +274,6 @@ func (x *SubmitIdDocumentRequest) GetDocumentImage() []byte {
 	return nil
 }
 
-func (x *SubmitIdDocumentRequest) GetChip() *ChipData {
-	if x != nil {
-		return x.Chip
-	}
-	return nil
-}
-
-// Raw data groups from the chip, for passive authentication on the server.
-type ChipData struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Document Security Object, signed by the issuing state.
-	Sod []byte `protobuf:"bytes,1,opt,name=sod,proto3" json:"sod,omitempty"`
-	// MRZ data.
-	Dg1 []byte `protobuf:"bytes,2,opt,name=dg1,proto3" json:"dg1,omitempty"`
-	// Face photo.
-	Dg2           []byte `protobuf:"bytes,3,opt,name=dg2,proto3" json:"dg2,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChipData) Reset() {
-	*x = ChipData{}
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChipData) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChipData) ProtoMessage() {}
-
-func (x *ChipData) ProtoReflect() protoreflect.Message {
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChipData.ProtoReflect.Descriptor instead.
-func (*ChipData) Descriptor() ([]byte, []int) {
-	return file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *ChipData) GetSod() []byte {
-	if x != nil {
-		return x.Sod
-	}
-	return nil
-}
-
-func (x *ChipData) GetDg1() []byte {
-	if x != nil {
-		return x.Dg1
-	}
-	return nil
-}
-
-func (x *ChipData) GetDg2() []byte {
-	if x != nil {
-		return x.Dg2
-	}
-	return nil
-}
-
 type SubmitIdDocumentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Status        StepStatus             `protobuf:"varint,1,opt,name=status,proto3,enum=matiapay.client.customer.enrolment.v1.StepStatus" json:"status,omitempty"`
@@ -356,7 +283,7 @@ type SubmitIdDocumentResponse struct {
 
 func (x *SubmitIdDocumentResponse) Reset() {
 	*x = SubmitIdDocumentResponse{}
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[4]
+	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -368,7 +295,7 @@ func (x *SubmitIdDocumentResponse) String() string {
 func (*SubmitIdDocumentResponse) ProtoMessage() {}
 
 func (x *SubmitIdDocumentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[4]
+	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -381,7 +308,7 @@ func (x *SubmitIdDocumentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitIdDocumentResponse.ProtoReflect.Descriptor instead.
 func (*SubmitIdDocumentResponse) Descriptor() ([]byte, []int) {
-	return file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP(), []int{4}
+	return file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SubmitIdDocumentResponse) GetStatus() StepStatus {
@@ -401,7 +328,7 @@ type SubmitSelfieRequest struct {
 
 func (x *SubmitSelfieRequest) Reset() {
 	*x = SubmitSelfieRequest{}
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[5]
+	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -413,7 +340,7 @@ func (x *SubmitSelfieRequest) String() string {
 func (*SubmitSelfieRequest) ProtoMessage() {}
 
 func (x *SubmitSelfieRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[5]
+	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -426,7 +353,7 @@ func (x *SubmitSelfieRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitSelfieRequest.ProtoReflect.Descriptor instead.
 func (*SubmitSelfieRequest) Descriptor() ([]byte, []int) {
-	return file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP(), []int{5}
+	return file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SubmitSelfieRequest) GetFrames() [][]byte {
@@ -446,7 +373,7 @@ type SubmitSelfieResponse struct {
 
 func (x *SubmitSelfieResponse) Reset() {
 	*x = SubmitSelfieResponse{}
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[6]
+	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -458,7 +385,7 @@ func (x *SubmitSelfieResponse) String() string {
 func (*SubmitSelfieResponse) ProtoMessage() {}
 
 func (x *SubmitSelfieResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[6]
+	mi := &file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -471,7 +398,7 @@ func (x *SubmitSelfieResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitSelfieResponse.ProtoReflect.Descriptor instead.
 func (*SubmitSelfieResponse) Descriptor() ([]byte, []int) {
-	return file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP(), []int{6}
+	return file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SubmitSelfieResponse) GetStatus() StepStatus {
@@ -489,15 +416,10 @@ const file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDesc = "" +
 	"\x12GiveConsentRequest\x12f\n" +
 	"\bpurposes\x18\x01 \x03(\x0e25.matiapay.client.customer.enrolment.v1.ConsentPurposeB\x13\xbaH\x10\x92\x01\r\b\x03\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\bpurposes\x128\n" +
 	"\x14consent_text_version\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x12consentTextVersion\"\x15\n" +
-	"\x13GiveConsentResponse\"\xa7\x01\n" +
+	"\x13GiveConsentResponse\"b\n" +
 	"\x17SubmitIdDocumentRequest\x12\x18\n" +
 	"\x03mrz\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03mrz\x12-\n" +
-	"\x0edocument_image\x18\x02 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\rdocumentImage\x12C\n" +
-	"\x04chip\x18\x03 \x01(\v2/.matiapay.client.customer.enrolment.v1.ChipDataR\x04chip\"X\n" +
-	"\bChipData\x12\x18\n" +
-	"\x03sod\x18\x01 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x03sod\x12\x18\n" +
-	"\x03dg1\x18\x02 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x03dg1\x12\x18\n" +
-	"\x03dg2\x18\x03 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x03dg2\"e\n" +
+	"\x0edocument_image\x18\x02 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\rdocumentImage\"e\n" +
 	"\x18SubmitIdDocumentResponse\x12I\n" +
 	"\x06status\x18\x01 \x01(\x0e21.matiapay.client.customer.enrolment.v1.StepStatusR\x06status\"?\n" +
 	"\x13SubmitSelfieRequest\x12(\n" +
@@ -536,34 +458,32 @@ func file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDescGZIP() []
 }
 
 var file_matiapay_client_customer_enrolment_v1_enrolment_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_matiapay_client_customer_enrolment_v1_enrolment_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_matiapay_client_customer_enrolment_v1_enrolment_proto_goTypes = []any{
 	(StepStatus)(0),                  // 0: matiapay.client.customer.enrolment.v1.StepStatus
 	(ConsentPurpose)(0),              // 1: matiapay.client.customer.enrolment.v1.ConsentPurpose
 	(*GiveConsentRequest)(nil),       // 2: matiapay.client.customer.enrolment.v1.GiveConsentRequest
 	(*GiveConsentResponse)(nil),      // 3: matiapay.client.customer.enrolment.v1.GiveConsentResponse
 	(*SubmitIdDocumentRequest)(nil),  // 4: matiapay.client.customer.enrolment.v1.SubmitIdDocumentRequest
-	(*ChipData)(nil),                 // 5: matiapay.client.customer.enrolment.v1.ChipData
-	(*SubmitIdDocumentResponse)(nil), // 6: matiapay.client.customer.enrolment.v1.SubmitIdDocumentResponse
-	(*SubmitSelfieRequest)(nil),      // 7: matiapay.client.customer.enrolment.v1.SubmitSelfieRequest
-	(*SubmitSelfieResponse)(nil),     // 8: matiapay.client.customer.enrolment.v1.SubmitSelfieResponse
+	(*SubmitIdDocumentResponse)(nil), // 5: matiapay.client.customer.enrolment.v1.SubmitIdDocumentResponse
+	(*SubmitSelfieRequest)(nil),      // 6: matiapay.client.customer.enrolment.v1.SubmitSelfieRequest
+	(*SubmitSelfieResponse)(nil),     // 7: matiapay.client.customer.enrolment.v1.SubmitSelfieResponse
 }
 var file_matiapay_client_customer_enrolment_v1_enrolment_proto_depIdxs = []int32{
 	1, // 0: matiapay.client.customer.enrolment.v1.GiveConsentRequest.purposes:type_name -> matiapay.client.customer.enrolment.v1.ConsentPurpose
-	5, // 1: matiapay.client.customer.enrolment.v1.SubmitIdDocumentRequest.chip:type_name -> matiapay.client.customer.enrolment.v1.ChipData
-	0, // 2: matiapay.client.customer.enrolment.v1.SubmitIdDocumentResponse.status:type_name -> matiapay.client.customer.enrolment.v1.StepStatus
-	0, // 3: matiapay.client.customer.enrolment.v1.SubmitSelfieResponse.status:type_name -> matiapay.client.customer.enrolment.v1.StepStatus
-	2, // 4: matiapay.client.customer.enrolment.v1.EnrolmentService.GiveConsent:input_type -> matiapay.client.customer.enrolment.v1.GiveConsentRequest
-	4, // 5: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitIdDocument:input_type -> matiapay.client.customer.enrolment.v1.SubmitIdDocumentRequest
-	7, // 6: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitSelfie:input_type -> matiapay.client.customer.enrolment.v1.SubmitSelfieRequest
-	3, // 7: matiapay.client.customer.enrolment.v1.EnrolmentService.GiveConsent:output_type -> matiapay.client.customer.enrolment.v1.GiveConsentResponse
-	6, // 8: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitIdDocument:output_type -> matiapay.client.customer.enrolment.v1.SubmitIdDocumentResponse
-	8, // 9: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitSelfie:output_type -> matiapay.client.customer.enrolment.v1.SubmitSelfieResponse
-	7, // [7:10] is the sub-list for method output_type
-	4, // [4:7] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	0, // 1: matiapay.client.customer.enrolment.v1.SubmitIdDocumentResponse.status:type_name -> matiapay.client.customer.enrolment.v1.StepStatus
+	0, // 2: matiapay.client.customer.enrolment.v1.SubmitSelfieResponse.status:type_name -> matiapay.client.customer.enrolment.v1.StepStatus
+	2, // 3: matiapay.client.customer.enrolment.v1.EnrolmentService.GiveConsent:input_type -> matiapay.client.customer.enrolment.v1.GiveConsentRequest
+	4, // 4: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitIdDocument:input_type -> matiapay.client.customer.enrolment.v1.SubmitIdDocumentRequest
+	6, // 5: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitSelfie:input_type -> matiapay.client.customer.enrolment.v1.SubmitSelfieRequest
+	3, // 6: matiapay.client.customer.enrolment.v1.EnrolmentService.GiveConsent:output_type -> matiapay.client.customer.enrolment.v1.GiveConsentResponse
+	5, // 7: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitIdDocument:output_type -> matiapay.client.customer.enrolment.v1.SubmitIdDocumentResponse
+	7, // 8: matiapay.client.customer.enrolment.v1.EnrolmentService.SubmitSelfie:output_type -> matiapay.client.customer.enrolment.v1.SubmitSelfieResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_matiapay_client_customer_enrolment_v1_enrolment_proto_init() }
@@ -577,7 +497,7 @@ func file_matiapay_client_customer_enrolment_v1_enrolment_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDesc), len(file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   7,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

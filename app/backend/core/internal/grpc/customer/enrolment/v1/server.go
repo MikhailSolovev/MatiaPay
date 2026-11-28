@@ -58,8 +58,6 @@ func (s *Server) GiveConsent(ctx context.Context, req *enrolmentv1.GiveConsentRe
 func (s *Server) SubmitIdDocument(
 	ctx context.Context, req *enrolmentv1.SubmitIdDocumentRequest,
 ) (*enrolmentv1.SubmitIdDocumentResponse, error) {
-	// The chip's data is not read yet: checking its signature needs the issuing states'
-	// certificates, which we do not hold (tech 0018).
 	status, err := s.enrolment.SubmitIDDocument(ctx, auth.CustomerID(ctx), req.GetMrz(), req.GetDocumentImage())
 	if err != nil {
 		return nil, err

@@ -55,18 +55,6 @@ message SubmitIdDocumentRequest {
   string mrz = 1 [(buf.validate.field).required = true];
   // JPEG of the photo page or front side.
   bytes document_image = 2 [(buf.validate.field).required = true];
-  // Set when the document has an NFC chip.
-  ChipData chip = 3;
-}
-
-// Raw data groups from the chip, for passive authentication on the server.
-message ChipData {
-  // Document Security Object, signed by the issuing state.
-  bytes sod = 1 [(buf.validate.field).required = true];
-  // MRZ data.
-  bytes dg1 = 2 [(buf.validate.field).required = true];
-  // Face photo.
-  bytes dg2 = 3 [(buf.validate.field).required = true];
 }
 
 message SubmitIdDocumentResponse {

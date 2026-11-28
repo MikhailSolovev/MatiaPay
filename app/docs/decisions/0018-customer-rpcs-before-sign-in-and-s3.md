@@ -6,11 +6,11 @@
 
 ## Context
 
-The customer services (`EnrolmentService`, `AccountService`, `CardService`, `PaymentService`, `DeviceService`) answered `UNIMPLEMENTED` since [0013](0013-go-service-layout-and-libraries.md). Without them nobody can enrol, so the merchant RPCs ([0015](0015-merchant-rpcs-before-sign-in-and-acquirer.md), [0017](0017-jcc-charge-inline-before-temporal.md)) recognise nobody. Some of what the customer RPCs need is still missing: customer sign-in is not designed, the core has no S3 access, we hold no certificates to check an ID chip with, and nothing sends pushes.
+The customer services (`EnrolmentService`, `AccountService`, `CardService`, `PaymentService`, `DeviceService`) answered `UNIMPLEMENTED` since [0013](0013-go-service-layout-and-libraries.md). Without them nobody can enrol, so the merchant RPCs ([0015](0015-merchant-rpcs-before-sign-in-and-acquirer.md), [0017](0017-jcc-charge-inline-before-temporal.md)) recognise nobody. Some of what the customer RPCs need is still missing: customer sign-in is not designed, the core has no S3 access, and nothing sends pushes.
 
 ## Options considered
 
-1. Wait for sign-in, S3, the chip certificates and APNs.
+1. Wait for sign-in, S3 and APNs.
 2. Build everything that is real today and stop where the missing parts begin, as [0015](0015-merchant-rpcs-before-sign-in-and-acquirer.md) did for the merchant.
 
 ## Decision
@@ -21,7 +21,7 @@ Option 2.
 |---|---|---|
 | Who the customer is | Static bearer tokens in the config (`customer.tokens`, token to customer id, a MongoDB ObjectID), checked before the request is looked at | Customer sign-in |
 | `GiveConsent` | Stores the purposes, the version of the text and the time | — |
-| `SubmitIdDocument` | Reads the machine-readable zone (passport, identity card), checks the check digits of the number and the expiry date, refuses an expired document. Stores `idKey` = HMAC-SHA256(secret, country, type, number) under a unique index ([product decision 0003](../../../product/decisions/0003-government-id-at-enrolment.md)) and the embedding of the largest face on the image. A document of another account is `IN_REVIEW` | The chip data is accepted and ignored: checking its signature needs the issuing states' certificates. The image is not kept |
+| `SubmitIdDocument` | Reads the machine-readable zone (passport, identity card), checks the check digits of the number and the expiry date, refuses an expired document. Stores `idKey` = HMAC-SHA256(secret, country, type, number) under a unique index ([product decision 0003](../../../product/decisions/0003-government-id-at-enrolment.md)) and the embedding of the largest face on the image. A document of another account is `IN_REVIEW` | The image is not kept. The document's chip is not read: [product decision 0009](../../../product/decisions/0009-id-chip-not-read-in-the-mvp.md) |
 | `SubmitSelfie` | Every frame must show one live face. The frame closest to the ID photo must reach `enrolment.min_id_match` and becomes the template in `face_templates`. A face that scores `decision.reject` or more against another customer's template is `IN_REVIEW` | The frames are not kept |
 | `GetAccount` | Enrolment steps, the linked card, `face_pay_enabled`. While a card is being linked, each call asks JCC about the order | — |
 | `DeleteFaceData` | Deletes the template and the ID photo's embedding; enrolment goes back to before the ID document. `idKey`, consent and name stay | Nothing to delete in S3 yet |
@@ -44,7 +44,7 @@ State is in MongoDB ([0006](0006-stateless-services.md)): the new `customers` co
 - A customer can enrol, link a card and be recognised and charged at the till, and confirm a larger payment on their phone. `test/cases/customer/enrol_and_pay_test.go` and `confirm_payment_test.go` go the whole way.
 - The payer learns of a waiting payment only when their app lists payments: there is no push. A waiting payment nobody reads stays in the customer's list as waiting until somebody does.
 - **No image is stored**, neither the ID nor the selfie, although product decision 0003 and [0005](0005-cloud-mongo-and-s3.md) put them in S3. Less sensitive data at rest, but no re-embedding on a model switch and no ID image for KYC until the core has S3. The ID photo's embedding on the customer is biometric data: `DeleteFaceData` removes it.
-- **A document is trusted on its zone and photo alone.** Without the chip check a forged or altered document passes if its check digits are right.
+- **A document is trusted on its zone and photo alone** ([product decision 0009](../../../product/decisions/0009-id-chip-not-read-in-the-mvp.md)): a forged or altered document passes if its check digits are right.
 - `IN_REVIEW` has no reviewer: nothing takes a customer out of it yet.
 - `enrolment.min_id_match` is a placeholder like the thresholds of 0015. The liveness and duplicate checks reuse `decision.min_liveness` and `decision.reject`.
 - `ENROLMENT_ID_KEY_SECRET` is a new required secret, 32 characters or more, from the environment (KMS later). Changing it lets every document open a second account.
