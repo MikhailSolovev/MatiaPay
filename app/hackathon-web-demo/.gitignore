@@ -1,9 +1,0 @@
-venv/
-data/
-models/*.onnx
-__pycache__/
-firmware/.platformio/
-firmware/.pio-venv/
-firmware/facepay-cam/.pio/
-firmware/facepay-cam/include/config.h
-firmware/release/*.bin
