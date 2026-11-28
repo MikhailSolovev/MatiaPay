@@ -47,7 +47,8 @@ func (s *Service) List(ctx context.Context, customerID string, pageSize int, pag
 
 // Confirm is the customer's answer to a payment that waits for them: approved, their card is
 // charged; rejected, the payment is declined. A payment that does not wait, or not any more,
-// is returned as it is: the first answer stays.
+// is returned as it is: the first answer stays. So is one that waits for their bank's
+// 3-D Secure: that is answered in the acquirer's SDK, not here.
 func (s *Service) Confirm(ctx context.Context, customerID, paymentID string, approve bool) (*domain.Payment, error) {
 	payment, err := s.Get(ctx, customerID, paymentID)
 	if err != nil {

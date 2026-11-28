@@ -27,8 +27,9 @@ const (
 	maxAnswerBytes = 1 << 20
 
 	// The gateway closes an order nobody paid within this time, so a charge we lost track of
-	// ends by itself.
-	orderLifetimeSeconds = "60"
+	// ends by itself. It is also the time the payer has to pass 3-D Secure on their own phone:
+	// the two minutes our own step-up gives them.
+	orderLifetimeSeconds = "120"
 	// tii=F: the customer starts the payment, with a stored card ("unscheduled CIT").
 	// Never U (merchant-initiated): the payer is there and showed their face.
 	customerInitiated = "F"
@@ -100,10 +101,10 @@ func NewExternalClient() ExternalClient {
 // Pay charges the customer's stored card for the order and tells how it went.
 // When an order with this number exists already, Pay only reports its state: the payment
 // of an order is started once.
-func (c *Client) Pay(ctx context.Context, payment domain.Order) (domain.ChargeState, error) {
+func (c *Client) Pay(ctx context.Context, payment domain.Order) (domain.Charge, error) {
 	currency, ok := currencies[payment.Amount.Currency]
 	if !ok {
-		return "", fmt.Errorf("%w: %s", domain.ErrCurrencyUnsupported, payment.Amount.Currency)
+		return domain.Charge{}, fmt.Errorf("%w: %s", domain.ErrCurrencyUnsupported, payment.Amount.Currency)
 	}
 
 	var registered struct {
@@ -123,11 +124,11 @@ func (c *Client) Pay(ctx context.Context, payment domain.Order) (domain.ChargeSt
 	}
 
 	if err != nil {
-		return "", err
+		return domain.Charge{}, err
 	}
 
 	var charged struct {
-		// ACSURL is where the payer would pass 3-D Secure.
+		// ACSURL is there when the payer's bank asks for 3-D Secure.
 		ACSURL string `json:"acsUrl"`
 	}
 
@@ -142,15 +143,15 @@ func (c *Client) Pay(ctx context.Context, payment domain.Order) (domain.ChargeSt
 		c.logger.ErrorContext(ctx, "jcc refused to charge the stored card",
 			"order", payment.Number, "code", refusal.Code, "message", refusal.Message)
 
-		return domain.ChargeDeclined, nil
+		return domain.Charge{State: domain.ChargeDeclined}, nil
 	}
 
 	if err != nil {
-		return "", err
+		return domain.Charge{}, err
 	}
 
 	if charged.ACSURL != "" {
-		return domain.ChargeNeedsConfirmation, nil
+		return domain.Charge{State: domain.ChargeNeedsConfirmation, OrderID: registered.OrderID}, nil
 	}
 
 	// The answer above says the call went through, not that the card was charged: only the
@@ -159,28 +160,34 @@ func (c *Client) Pay(ctx context.Context, payment domain.Order) (domain.ChargeSt
 }
 
 // State tells how the charge of an order went; domain.ErrOrderNotFound when the gateway never got it.
-func (c *Client) State(ctx context.Context, orderNumber string) (domain.ChargeState, error) {
+func (c *Client) State(ctx context.Context, orderNumber string) (domain.Charge, error) {
 	found, err := c.order(ctx, orderNumber)
 	if err != nil {
-		return "", err
+		return domain.Charge{}, err
 	}
 
 	switch *found.Status {
 	case statusDeposited:
-		return domain.ChargePaid, nil
+		return domain.Charge{State: domain.ChargePaid}, nil
 	case statusDeclined:
 		c.logger.InfoContext(ctx, "jcc declined the card payment",
 			"order", orderNumber, "actionCode", found.ActionCode, "description", found.ActionCodeDescription)
 
-		return domain.ChargeDeclined, nil
+		return domain.Charge{State: domain.ChargeDeclined}, nil
 	case statusACS:
-		return domain.ChargeNeedsConfirmation, nil
+		var orderID string
+
+		if orderID, err = found.gatewayID(orderNumber); err != nil {
+			return domain.Charge{}, err
+		}
+
+		return domain.Charge{State: domain.ChargeNeedsConfirmation, OrderID: orderID}, nil
 	case statusRegistered, statusPending:
-		return domain.ChargePending, nil
+		return domain.Charge{State: domain.ChargePending}, nil
 	}
 
 	// Authorised only, reversed, refunded: nothing a one-step charge we just made can be.
-	return "", fmt.Errorf("jcc order %s: unexpected status %d", orderNumber, *found.Status)
+	return domain.Charge{}, fmt.Errorf("jcc order %s: unexpected status %d", orderNumber, *found.Status)
 }
 
 // Refund gives the amount of a paid order back to the card. An order already refunded is left as it is.
@@ -195,16 +202,9 @@ func (c *Client) Refund(ctx context.Context, orderNumber string, amount domain.M
 	}
 
 	// refund.do takes the gateway's own id of the order, not our number.
-	var orderID string
-
-	for _, attribute := range found.Attributes {
-		if attribute.Name == gatewayOrderID {
-			orderID = attribute.Value
-		}
-	}
-
-	if orderID == "" {
-		return fmt.Errorf("jcc order %s: the answer has no %s", orderNumber, gatewayOrderID)
+	orderID, err := found.gatewayID(orderNumber)
+	if err != nil {
+		return err
 	}
 
 	return c.call(ctx, "refund.do", url.Values{
@@ -277,6 +277,17 @@ func (c *errorCode) UnmarshalJSON(data []byte) error {
 	*c = errorCode(bytes.Trim(data, `"`))
 
 	return nil
+}
+
+// gatewayID returns the gateway's own id of the order with our number.
+func (o *order) gatewayID(orderNumber string) (string, error) {
+	for _, attribute := range o.Attributes {
+		if attribute.Name == gatewayOrderID && attribute.Value != "" {
+			return attribute.Value, nil
+		}
+	}
+
+	return "", fmt.Errorf("jcc order %s: the answer has no %s", orderNumber, gatewayOrderID)
 }
 
 func (c *Client) order(ctx context.Context, orderNumber string) (*order, error) {

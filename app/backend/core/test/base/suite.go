@@ -26,7 +26,6 @@ import (
 	jccmocks "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/jcc/mocks"
 	accountv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/account/v1"
 	cardv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/card/v1"
-	customerdevicev1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/device/v1"
 	enrolmentv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/enrolment/v1"
 	customerpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/payments/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/merchant/payments/v1"
@@ -77,7 +76,6 @@ type Suite struct {
 	CustomerEnrolmentGRPCClient enrolmentv1.EnrolmentServiceClient
 	CustomerCardGRPCClient      cardv1.CardServiceClient
 	CustomerPaymentsGRPCClient  customerpaymentsv1.PaymentServiceClient
-	CustomerDeviceGRPCClient    customerdevicev1.DeviceServiceClient
 
 	// DB is the test's own database.
 	DB  *mongo.Database
@@ -121,7 +119,6 @@ func (s *Suite) BeforeTest(_, _ string) {
 	s.CustomerEnrolmentGRPCClient = enrolmentv1.NewEnrolmentServiceClient(customerConn)
 	s.CustomerCardGRPCClient = cardv1.NewCardServiceClient(customerConn)
 	s.CustomerPaymentsGRPCClient = customerpaymentsv1.NewPaymentServiceClient(customerConn)
-	s.CustomerDeviceGRPCClient = customerdevicev1.NewDeviceServiceClient(customerConn)
 }
 
 func (s *Suite) AfterTest(_, _ string) {

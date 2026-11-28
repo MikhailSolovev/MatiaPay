@@ -1,16 +1,16 @@
 # 0018: Customer RPCs before sign-in and S3 exist
 
-- **Status:** accepted
+- **Status:** accepted; 3-D Secure in the app is in [0020](0020-three-d-secure-charge-waits-for-the-payer.md), and `DeviceService` with the push token is removed by [0021](0021-contracts-and-core-without-the-push-token.md)
 - **Date:** 2026-11-28
 - **Deciders:** product owner
 
 ## Context
 
-The customer services (`EnrolmentService`, `AccountService`, `CardService`, `PaymentService`, `DeviceService`) answered `UNIMPLEMENTED` since [0013](0013-go-service-layout-and-libraries.md). Without them nobody can enrol, so the merchant RPCs ([0015](0015-merchant-rpcs-before-sign-in-and-acquirer.md), [0017](0017-jcc-charge-inline-before-temporal.md)) recognise nobody. Some of what the customer RPCs need is still missing: customer sign-in is not designed, the core has no S3 access, and nothing sends pushes.
+The customer services (`EnrolmentService`, `AccountService`, `CardService`, `PaymentService`) answered `UNIMPLEMENTED` since [0013](0013-go-service-layout-and-libraries.md). Without them nobody can enrol, so the merchant RPCs ([0015](0015-merchant-rpcs-before-sign-in-and-acquirer.md), [0017](0017-jcc-charge-inline-before-temporal.md)) recognise nobody. Some of what the customer RPCs need is still missing: customer sign-in is not designed, the core has no S3 access, and nothing sends pushes.
 
 ## Options considered
 
-1. Wait for sign-in, S3 and APNs.
+1. Wait for sign-in and S3.
 2. Build everything that is real today and stop where the missing parts begin, as [0015](0015-merchant-rpcs-before-sign-in-and-acquirer.md) did for the merchant.
 
 ## Decision
@@ -28,8 +28,7 @@ Option 2.
 | `StartCardLink` | `register.do` with `amount=0` and `features=VERIFY`, `FORCE_CREATE_BINDING`, `clientId` = customer id; returns JCC's `orderId` for the card form | — |
 | `RemoveCard` | `unBindCard.do`, then the card is deleted here. A card JCC stored but we never saw is unlinked too | — |
 | `GetPayment`, `ListPayments` | The payments that wait for the customer's confirmation, and those that are, or are being, charged to their card | `merchant_name`: a merchant is only an id in the config |
-| `ConfirmPayment` | Approved, the card is charged; rejected, the payment is declined ([product decision 0007](../../../product/decisions/0007-step-up-waits-for-the-payer.md)) | 3-D Secure in the app: a payment the bank challenges is still declined (product decision 0006) |
-| `RegisterPushToken` | Stores the token | Nothing sends pushes |
+| `ConfirmPayment` | Approved, the card is charged; rejected, the payment is declined ([product decision 0007](../../../product/decisions/0007-step-up-waits-for-the-payer.md)) | — |
 
 **The card arrives by polling, not by callback.** JCC's signed `bindingCreated` callback needs a public HTTPS address ([0017](0017-jcc-charge-inline-before-temporal.md)). Instead `GetAccount` calls `getOrderStatusExtended.do` for the order of the card form and takes `bindingInfo.bindingId` and `cardAuthInfo.maskedPan` from it. One card per customer: a unique index on `cards.userId`.
 
@@ -37,7 +36,7 @@ Option 2.
 
 **The service makes the vector index.** At start it creates `face_vector` on `face_templates` when it is missing and waits until MongoDB can search it: a search fails while the index is being built. The start timeout is 2 minutes for that.
 
-State is in MongoDB ([0006](0006-stateless-services.md)): the new `customers` collection (consent, steps, `idKey`, name, the ID photo's embedding, push token), `face_templates` and `cards`, which are now written.
+State is in MongoDB ([0006](0006-stateless-services.md)): the new `customers` collection (consent, steps, `idKey`, name, the ID photo's embedding), `face_templates` and `cards`, which are now written.
 
 ## Consequences
 

@@ -71,10 +71,13 @@ func paymentToProto(payment *domain.Payment) *paymentsv1.Payment {
 		CreatedAt: timestamppb.New(payment.CreatedAt),
 	}
 
-	// The only confirmation we ask for: a payment the bank wants 3-D Secure for is declined
-	// (product decision 0006).
 	if payment.Status == domain.PaymentStatusAwaitingConfirmation {
 		response.ConfirmationReason = paymentsv1.ConfirmationReason_CONFIRMATION_REASON_FACE_STEP_UP
+	}
+
+	if payment.AwaitsThreeDS() {
+		response.ConfirmationReason = paymentsv1.ConfirmationReason_CONFIRMATION_REASON_THREE_DS
+		response.JccOrderId = payment.ThreeDSOrderID
 	}
 
 	return response

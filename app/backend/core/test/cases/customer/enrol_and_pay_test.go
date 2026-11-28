@@ -195,7 +195,7 @@ func (s *EnrolAndPayTestSuite) TestEnrolAndPay() {
 			return request.URL.String() == base.JCCURL+"/register.do" && string(form) == url.Values{
 				"userName": {base.JCCUsername}, "password": {base.JCCPassword},
 				"orderNumber": {started.GetPayment().GetId()}, "amount": {"1250"}, "currency": {"978"},
-				"clientId": {base.CustomerID}, "returnUrl": {"https://matiapay.invalid/"}, "sessionTimeoutSecs": {"60"},
+				"clientId": {base.CustomerID}, "returnUrl": {"https://matiapay.invalid/"}, "sessionTimeoutSecs": {"120"},
 			}.Encode()
 		})).
 		Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"orderId":"jcc-order-2"}`))}, nil).Once()

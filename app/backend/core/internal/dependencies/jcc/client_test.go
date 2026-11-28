@@ -22,7 +22,7 @@ const (
 	gateway = "https://jcc.test/payment/rest"
 
 	registerCall = gateway + "/register.do?amount=1250&clientId=anna&currency=978&orderNumber=MP-7Q4K-2291" +
-		"&password=api-password&returnUrl=https%3A%2F%2Fmatiapay.invalid%2F&sessionTimeoutSecs=60&userName=matiapay-api"
+		"&password=api-password&returnUrl=https%3A%2F%2Fmatiapay.invalid%2F&sessionTimeoutSecs=120&userName=matiapay-api"
 	chargeCall = gateway + "/paymentOrderBinding.do?bindingId=binding-1&mdOrder=order-1" +
 		"&password=api-password&tii=F&userName=matiapay-api"
 	statusCall = gateway + "/getOrderStatusExtended.do?orderNumber=MP-7Q4K-2291" +
@@ -40,7 +40,7 @@ func TestClient_Pay(t *testing.T) {
 		statusAnswer   string
 		// httpStatus is what the gateway answers every call with, instead of 200.
 		httpStatus int
-		want       domain.ChargeState
+		want       domain.Charge
 		wantErr    string
 	}{
 		{
@@ -48,32 +48,32 @@ func TestClient_Pay(t *testing.T) {
 			registerAnswer: `{"orderId":"order-1","formUrl":"https://jcc.test/payment/form?mdOrder=order-1"}`,
 			chargeAnswer:   `{"redirect":"https://jcc.test/payment/finish?orderId=order-1","info":"Your order is proceeded","errorCode":0}`,
 			statusAnswer:   `{"errorCode":"0","errorMessage":"Success","orderStatus":2,"actionCode":0}`,
-			want:           domain.ChargePaid,
+			want:           domain.Charge{State: domain.ChargePaid},
 		},
 		{
 			name:           "the bank declines the card",
 			registerAnswer: `{"orderId":"order-1"}`,
 			chargeAnswer:   `{"info":"Operation declined","errorCode":0}`,
 			statusAnswer:   `{"errorCode":"0","orderStatus":6,"actionCode":116,"actionCodeDescription":"Not enough money"}`,
-			want:           domain.ChargeDeclined,
+			want:           domain.Charge{State: domain.ChargeDeclined},
 		},
 		{
-			name:           "the bank asks for 3-D Secure",
+			name:           "the bank asks for 3-D Secure: the payer passes it with the gateway's id of the order",
 			registerAnswer: `{"orderId":"order-1"}`,
 			chargeAnswer:   `{"errorCode":0,"acsUrl":"https://acs.test/start","paReq":"eJxV","termUrl":"https://jcc.test/finish3ds"}`,
-			want:           domain.ChargeNeedsConfirmation,
+			want:           domain.Charge{State: domain.ChargeNeedsConfirmation, OrderID: "order-1"},
 		},
 		{
 			name:           "the gateway does not know the card",
 			registerAnswer: `{"orderId":"order-1"}`,
 			chargeAnswer:   `{"error":"No binding found","errorCode":2,"errorMessage":"No binding found"}`,
-			want:           domain.ChargeDeclined,
+			want:           domain.Charge{State: domain.ChargeDeclined},
 		},
 		{
 			name:           "the order was registered by an earlier call: only its state is read",
 			registerAnswer: `{"errorCode":"1","errorMessage":"Order number is duplicated, order with given order number is processed already"}`,
 			statusAnswer:   `{"errorCode":"0","orderStatus":2,"actionCode":0}`,
-			want:           domain.ChargePaid,
+			want:           domain.Charge{State: domain.ChargePaid},
 		},
 		{
 			name:           "the gateway refuses our login",
@@ -156,14 +156,23 @@ func TestClient_State(t *testing.T) {
 	tests := []struct {
 		name    string
 		answer  string
-		want    domain.ChargeState
+		want    domain.Charge
 		wantErr string
 	}{
-		{name: "registered, nobody paid yet", answer: `{"errorCode":"0","orderStatus":0}`, want: domain.ChargePending},
-		{name: "charged", answer: `{"errorCode":"0","orderStatus":2}`, want: domain.ChargePaid},
-		{name: "the bank started 3-D Secure", answer: `{"errorCode":"0","orderStatus":5}`, want: domain.ChargeNeedsConfirmation},
-		{name: "declined", answer: `{"errorCode":"0","orderStatus":6,"actionCode":116}`, want: domain.ChargeDeclined},
-		{name: "being processed", answer: `{"errorCode":"0","orderStatus":7}`, want: domain.ChargePending},
+		{name: "registered, nobody paid yet", answer: `{"errorCode":"0","orderStatus":0}`, want: domain.Charge{State: domain.ChargePending}},
+		{name: "charged", answer: `{"errorCode":"0","orderStatus":2}`, want: domain.Charge{State: domain.ChargePaid}},
+		{
+			name:   "the bank started 3-D Secure",
+			answer: `{"errorCode":"0","orderStatus":5,"attributes":[{"name":"mdOrder","value":"order-1"}]}`,
+			want:   domain.Charge{State: domain.ChargeNeedsConfirmation, OrderID: "order-1"},
+		},
+		{
+			name:    "the bank started 3-D Secure, and the answer does not say with which id the payer passes it",
+			answer:  `{"errorCode":"0","orderStatus":5}`,
+			wantErr: "jcc order MP-7Q4K-2291: the answer has no mdOrder",
+		},
+		{name: "declined", answer: `{"errorCode":"0","orderStatus":6,"actionCode":116}`, want: domain.Charge{State: domain.ChargeDeclined}},
+		{name: "being processed", answer: `{"errorCode":"0","orderStatus":7}`, want: domain.Charge{State: domain.ChargePending}},
 		{
 			name:    "refunded: not something a charge we just made can be",
 			answer:  `{"errorCode":"0","orderStatus":4}`,

@@ -25,7 +25,6 @@ app/proto/matiapay/
     customer/enrolment/v1    EnrolmentService: consent, ID, selfie
     customer/card/v1         CardService: link and remove the card
     customer/payments/v1     PaymentService: history, confirm on phone
-    customer/device/v1       DeviceService: push token
   backend/                   called only inside our infrastructure
     face/v1                  FaceService: face models
   common/v1                  shared types: Money, DepthMap, PaymentStatus

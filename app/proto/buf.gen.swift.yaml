@@ -14,7 +14,7 @@ plugins:
     out: gen/swift
     opt:
       - Visibility=Public
-      # One Swift module holds every package, so file names must not repeat (merchant and customer both have device.proto).
+      # One Swift module holds every package, so file names must not repeat (merchant and customer both have payments.proto).
       - FileNaming=PathToUnderscores
     include_imports: true
   - remote: buf.build/grpc/swift-protobuf:v2.5.0

@@ -1,6 +1,6 @@
 # 0017: The JCC charge runs in the handler until Temporal exists
 
-- **Status:** accepted
+- **Status:** accepted; a payment the bank asks 3-D Secure for is no longer declined, and JCC closes an unpaid order after 120 s, not 60: [0020](0020-three-d-secure-charge-waits-for-the-payer.md)
 - **Date:** 2026-11-28
 - **Deciders:** product owner
 
@@ -31,7 +31,7 @@ Option 2. `internal/dependencies/jcc` calls four methods of JCC's REST API with 
 
 The customer's `bindingId` is read from a `cards` collection in MongoDB (`userId`, `bindingId`, `status`), which linking a card in the customer app will fill. We hold JCC's token, never the card number, so we stay in PCI DSS SAQ A.
 
-A payment the bank asks 3-D Secure for is declined for now: [product decision 0006](../../../product/decisions/0006-decline-when-payer-must-confirm.md). Our own step-up was declined too, until it began to wait for the payer's confirmation: [product decision 0007](../../../product/decisions/0007-step-up-waits-for-the-payer.md), [0018](0018-customer-rpcs-before-sign-in-and-s3.md).
+A payment the bank asks 3-D Secure for was declined ([product decision 0006](../../../product/decisions/0006-decline-when-payer-must-confirm.md)) until it began to wait for the payer: [0020](0020-three-d-secure-charge-waits-for-the-payer.md). Our own step-up was declined too, until it began to wait for the payer's confirmation: [product decision 0007](../../../product/decisions/0007-step-up-waits-for-the-payer.md), [0018](0018-customer-rpcs-before-sign-in-and-s3.md).
 
 ## Consequences
 

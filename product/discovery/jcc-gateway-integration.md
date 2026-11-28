@@ -77,7 +77,7 @@ sequenceDiagram
         API-->>T: Paid ✓
     else Issuer asks for 3-D Secure
         JCC-->>API: acsUrl
-        API->>CApp: Push: confirm payment of 12.50 at the shop
+        CApp->>API: Payer opens the app: 12.50 at the shop waits for the bank's check
         P->>CApp: Approve in the bank challenge
         CApp->>JCC: Complete 3DS
         JCC-->>API: Signed callback deposited
@@ -90,7 +90,7 @@ sequenceDiagram
     API->>JCC: getOrderStatusExtended.do on timeout, never retry blindly
 ```
 
-The same push-to-own-phone path implements our own **step-up** (borderline face match or amount above the face-only limit), so the payer never types a PIN on the merchant's phone.
+The same own-phone path implements our own **step-up** (borderline face match or amount above the face-only limit), so the payer never types a PIN on the merchant's phone.
 
 ## Avoiding 3-D Secure challenges
 

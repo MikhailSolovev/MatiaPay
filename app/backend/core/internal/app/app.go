@@ -17,7 +17,6 @@ import (
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/jcc"
 	accountv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/account/v1"
 	cardv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/card/v1"
-	customerdevicev1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/device/v1"
 	enrolmentv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/enrolment/v1"
 	customerpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/payments/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/payments/v1"
@@ -82,7 +81,6 @@ func DependenciesGraph() fx.Option {
 			grpc.AsRegistrar(enrolmentv1.New),
 			grpc.AsRegistrar(cardv1.New),
 			grpc.AsRegistrar(customerpaymentsv1.New),
-			grpc.AsRegistrar(customerdevicev1.New),
 		),
 		// Nothing depends on the gRPC server, so ask for it or fx will not start it.
 		fx.Invoke(func(*grpc.App) {}),

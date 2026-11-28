@@ -11,7 +11,6 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/test/base"
-	customerdevicev1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/device/v1"
 	enrolmentv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/enrolment/v1"
 	customerpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/customer/payments/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/merchant/payments/v1"
@@ -76,12 +75,6 @@ func (s *ServerTestSuite) TestInvalidRequestIsRejected() {
 			base.CustomerToken,
 			enrolmentv1.EnrolmentService_SubmitSelfie_FullMethodName,
 			&enrolmentv1.SubmitSelfieRequest{Frames: [][]byte{{0xFF}}},
-		},
-		{
-			"no push token",
-			base.CustomerToken,
-			customerdevicev1.DeviceService_RegisterPushToken_FullMethodName,
-			&customerdevicev1.RegisterPushTokenRequest{},
 		},
 	}
 

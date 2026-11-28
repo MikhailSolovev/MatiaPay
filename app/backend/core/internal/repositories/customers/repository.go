@@ -23,8 +23,7 @@ const (
 	fieldFace        = "face"
 	fieldIDPhoto     = "idPhoto"
 	// fieldIDKey stands for the number of the customer's ID document: an HMAC, never the number.
-	fieldIDKey     = "idKey"
-	fieldPushToken = "pushToken"
+	fieldIDKey = "idKey"
 )
 
 type Repository struct {
@@ -69,11 +68,6 @@ func (r *Repository) Get(ctx context.Context, customerID string) (*domain.Custom
 
 func (r *Repository) SetConsent(ctx context.Context, customerID string, consent *domain.Consent) error {
 	return r.set(ctx, customerID, bson.M{fieldConsent: consent})
-}
-
-// SetPushToken stores the APNs token of the customer's phone, in place of an earlier one.
-func (r *Repository) SetPushToken(ctx context.Context, customerID, token string) error {
-	return r.set(ctx, customerID, bson.M{fieldPushToken: token})
 }
 
 // AcceptIDDocument notes the customer's ID document: its key, the holder's name and the face

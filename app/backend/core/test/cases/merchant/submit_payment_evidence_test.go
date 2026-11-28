@@ -262,16 +262,17 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			wantOutcome:    domain.OutcomeApprove,
 		},
 		{
-			name:           "the bank asks Anna for 3-D Secure, which needs her own phone",
+			name:           "the bank asks Anna for 3-D Secure: the payment waits until she passes it on her own phone",
 			payerFace:      annaFace,
 			amountMinor:    1250,
 			cardLinked:     true,
 			registerAnswer: `{"orderId":"order-1"}`,
 			chargeAnswer:   `{"errorCode":0,"acsUrl":"https://acs.test/start","paReq":"eJxV","termUrl":"https://jcc.test/finish3ds"}`,
-			wantStatus:     commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
-			wantReason:     merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
-			wantScore:      1,
-			wantOutcome:    domain.OutcomeApprove,
+			// Read by the merchant's later poll, not by the evidence call: she has not passed it yet.
+			statusAnswer: `{"errorCode":"0","orderStatus":5,"attributes":[{"name":"mdOrder","value":"order-1"}]}`,
+			wantStatus:   commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_CONFIRMATION,
+			wantScore:    1,
+			wantOutcome:  domain.OutcomeApprove,
 		},
 		{
 			name:        "Anna has no card linked",
@@ -391,7 +392,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 						return request.URL.String() == base.JCCURL+"/register.do" && string(form) == url.Values{
 							"userName": {base.JCCUsername}, "password": {base.JCCPassword},
 							"orderNumber": {started.GetPayment().GetId()}, "amount": {strconv.FormatInt(tt.amountMinor, 10)}, "currency": {"978"},
-							"clientId": {anna.Hex()}, "returnUrl": {"https://matiapay.invalid/"}, "sessionTimeoutSecs": {"60"},
+							"clientId": {anna.Hex()}, "returnUrl": {"https://matiapay.invalid/"}, "sessionTimeoutSecs": {"120"},
 						}.Encode()
 					})).
 					Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tt.registerAnswer))}, nil).Once()

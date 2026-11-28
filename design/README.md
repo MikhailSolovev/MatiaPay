@@ -112,7 +112,7 @@ flowchart LR
     subgraph C["Customer phone"]
         c08[c08 Confirm payment] --> c09[c09 Payment done]
     end
-    m06 -. push notification .-> c08
+    m06 -. payer opens the app .-> c08
     c08 -. approved .-> m05
     m05 -. receipt .-> c09
 ```

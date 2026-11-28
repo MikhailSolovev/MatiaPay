@@ -222,7 +222,7 @@ func (s *ConfirmPaymentTestSuite) TestConfirmPayment() {
 			return request.URL.String() == base.JCCURL+"/register.do" && string(form) == url.Values{
 				"userName": {base.JCCUsername}, "password": {base.JCCPassword},
 				"orderNumber": {started.GetPayment().GetId()}, "amount": {"6000"}, "currency": {"978"},
-				"clientId": {base.CustomerID}, "returnUrl": {"https://matiapay.invalid/"}, "sessionTimeoutSecs": {"60"},
+				"clientId": {base.CustomerID}, "returnUrl": {"https://matiapay.invalid/"}, "sessionTimeoutSecs": {"120"},
 			}.Encode()
 		})).
 		Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"orderId":"jcc-order-2"}`))}, nil).Once()
@@ -312,14 +312,6 @@ func (s *ConfirmPaymentTestSuite) TestConfirmPayment_Declined() {
 			statusAnswer:   `{"errorCode":"0","orderStatus":6,"actionCode":116,"actionCodeDescription":"Not enough money"}`,
 			wantReason:     merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
 		},
-		{
-			name:           "Anna approves, and the bank asks for 3-D Secure, which is not built yet",
-			approve:        true,
-			timeLeft:       time.Minute,
-			registerAnswer: `{"orderId":"jcc-order-2"}`,
-			chargeAnswer:   `{"errorCode":0,"acsUrl":"https://acs.test/start","paReq":"eJxV","termUrl":"https://jcc.test/finish3ds"}`,
-			wantReason:     merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
-		},
 	}
 
 	customerID, err := bson.ObjectIDFromHex(base.CustomerID)
@@ -393,6 +385,149 @@ func (s *ConfirmPaymentTestSuite) TestConfirmPayment_Declined() {
 				&customerpaymentsv1.ConfirmPaymentRequest{PaymentId: started.GetPayment().GetId(), Approve: !tt.approve})
 			s.Require().NoError(err)
 			s.RequireProtoEQ(want, again)
+		})
+	}
+}
+
+// A charge the payer's bank asks 3-D Secure for is not declined: the payment waits until the
+// payer passes it in their own app, in the acquirer's SDK (product decision 0011).
+func (s *ConfirmPaymentTestSuite) TestConfirmPayment_ThreeDSecure() {
+	tests := []struct {
+		name string
+		// finalAnswer is what the acquirer says about the order once the bank's check is over.
+		finalAnswer string
+		wantStatus  commonv1.PaymentStatus
+		wantReason  merchantpaymentsv1.DeclineReason
+	}{
+		{
+			name:        "Anna passes it, and her card is charged",
+			finalAnswer: `{"errorCode":"0","orderStatus":2,"actionCode":0}`,
+			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_PAID,
+		},
+		{
+			name:        "Anna does not pass it, and the acquirer closes the order",
+			finalAnswer: `{"errorCode":"0","orderStatus":6,"actionCode":-2007,"actionCodeDescription":"Payment time limit has expired"}`,
+			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
+			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
+		},
+	}
+
+	customerID, err := bson.ObjectIDFromHex(base.CustomerID)
+	s.Require().NoError(err)
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			// Given a payment of €60 that waits for Anna's confirmation, and her linked card. Both
+			// set straight in the database, as in TestConfirmPayment_Declined.
+			started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
+				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 6000, Currency: "EUR"}})
+			s.Require().NoError(err)
+
+			_, err = s.DB.Collection("payments").UpdateByID(s.Ctx, started.GetPayment().GetId(), bson.M{"$set": bson.M{
+				"status": "awaiting_confirmation", "customerId": base.CustomerID, "confirmBy": time.Now().Add(time.Minute),
+			}})
+			s.Require().NoError(err)
+
+			_, err = s.DB.Collection("cards").DeleteMany(s.Ctx, bson.M{})
+			s.Require().NoError(err)
+
+			_, err = s.DB.Collection("cards").InsertOne(s.Ctx, bson.M{"userId": customerID, "bindingId": "binding-anna", "status": "active"})
+			s.Require().NoError(err)
+
+			// And an acquirer that registers the order and, asked to charge Anna's stored card,
+			// answers that her bank wants 3-D Secure.
+			s.JCCExternalClient.EXPECT().
+				Do(mock.MatchedBy(func(request *http.Request) bool {
+					return request.URL.String() == base.JCCURL+"/register.do"
+				})).
+				Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"orderId":"jcc-order-2"}`))}, nil).Once()
+
+			s.JCCExternalClient.EXPECT().
+				Do(mock.MatchedBy(func(request *http.Request) bool {
+					return request.URL.String() == base.JCCURL+"/paymentOrderBinding.do"
+				})).
+				Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(
+					`{"errorCode":0,"acsUrl":"https://acs.test/start","paReq":"eJxV","termUrl":"https://jcc.test/finish3ds"}`,
+				))}, nil).Once()
+
+			// When Anna approves the payment in her app.
+			confirmed, err := s.CustomerPaymentsGRPCClient.ConfirmPayment(s.Ctx,
+				&customerpaymentsv1.ConfirmPaymentRequest{PaymentId: started.GetPayment().GetId(), Approve: true})
+
+			// Then the payment still waits for her, now for her bank's check, and her app gets
+			// the acquirer's order to open the SDK with.
+			want := &customerpaymentsv1.Payment{
+				Id:                 started.GetPayment().GetId(),
+				Amount:             &commonv1.Money{AmountMinor: 6000, Currency: "EUR"},
+				Status:             commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_CONFIRMATION,
+				CreatedAt:          started.GetPayment().GetCreatedAt(),
+				ConfirmationReason: customerpaymentsv1.ConfirmationReason_CONFIRMATION_REASON_THREE_DS,
+				JccOrderId:         "jcc-order-2",
+			}
+
+			s.Require().NoError(err)
+			s.RequireProtoEQ(&customerpaymentsv1.ConfirmPaymentResponse{Payment: want}, confirmed)
+
+			// And the merchant's app, which polls the payment, sees it waiting: the acquirer says
+			// the bank's check is still open.
+			s.JCCExternalClient.EXPECT().
+				Do(mock.MatchedBy(func(request *http.Request) bool {
+					return request.URL.String() == base.JCCURL+"/getOrderStatusExtended.do"
+				})).
+				Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(
+					`{"errorCode":"0","orderStatus":5,"attributes":[{"name":"mdOrder","value":"jcc-order-2"}]}`,
+				))}, nil).Once()
+
+			wantWaiting := proto.CloneOf(started.GetPayment())
+			wantWaiting.Status = commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_CONFIRMATION
+
+			polled, err := s.MerchantPaymentsGRPCClient.GetPayment(s.Ctx,
+				&merchantpaymentsv1.GetPaymentRequest{PaymentId: started.GetPayment().GetId()})
+			s.Require().NoError(err)
+			s.RequireProtoEQ(&merchantpaymentsv1.GetPaymentResponse{Payment: wantWaiting}, polled)
+
+			// And rejecting it in our app changes nothing: this check is the bank's to end.
+			s.JCCExternalClient.EXPECT().
+				Do(mock.MatchedBy(func(request *http.Request) bool {
+					return request.URL.String() == base.JCCURL+"/getOrderStatusExtended.do"
+				})).
+				Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(
+					`{"errorCode":"0","orderStatus":5,"attributes":[{"name":"mdOrder","value":"jcc-order-2"}]}`,
+				))}, nil).Once()
+
+			rejected, err := s.CustomerPaymentsGRPCClient.ConfirmPayment(s.Ctx,
+				&customerpaymentsv1.ConfirmPaymentRequest{PaymentId: started.GetPayment().GetId(), Approve: false})
+			s.Require().NoError(err)
+			s.RequireProtoEQ(&customerpaymentsv1.ConfirmPaymentResponse{Payment: want}, rejected)
+
+			// When the bank's check is over, and Anna's app asks what became of the payment.
+			s.JCCExternalClient.EXPECT().
+				Do(mock.MatchedBy(func(request *http.Request) bool {
+					return request.URL.String() == base.JCCURL+"/getOrderStatusExtended.do"
+				})).
+				Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tt.finalAnswer))}, nil).Once()
+
+			got, err := s.CustomerPaymentsGRPCClient.GetPayment(s.Ctx,
+				&customerpaymentsv1.GetPaymentRequest{PaymentId: started.GetPayment().GetId()})
+
+			// Then she sees how it ended.
+			s.Require().NoError(err)
+			s.RequireProtoEQ(&customerpaymentsv1.GetPaymentResponse{Payment: &customerpaymentsv1.Payment{
+				Id:        started.GetPayment().GetId(),
+				Amount:    &commonv1.Money{AmountMinor: 6000, Currency: "EUR"},
+				Status:    tt.wantStatus,
+				CreatedAt: started.GetPayment().GetCreatedAt(),
+			}}, got)
+
+			// And so does the merchant's app, without the acquirer being asked again.
+			wantEnded := proto.CloneOf(started.GetPayment())
+			wantEnded.Status = tt.wantStatus
+			wantEnded.DeclineReason = tt.wantReason
+
+			polled, err = s.MerchantPaymentsGRPCClient.GetPayment(s.Ctx,
+				&merchantpaymentsv1.GetPaymentRequest{PaymentId: started.GetPayment().GetId()})
+			s.Require().NoError(err)
+			s.RequireProtoEQ(&merchantpaymentsv1.GetPaymentResponse{Payment: wantEnded}, polled)
 		})
 	}
 }

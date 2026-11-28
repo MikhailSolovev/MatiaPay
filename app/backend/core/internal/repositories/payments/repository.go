@@ -122,6 +122,21 @@ func (r *Repository) AwaitConfirmation(ctx context.Context, id, customerID strin
 	return nil
 }
 
+// AwaitThreeDS makes a payment whose charge the payer's bank asks 3-D Secure for wait, from
+// the status `from`, until the payer passes it, and notes the acquirer's id of the order they
+// pass it with. A payment a call that came first moved on is left as it is.
+func (r *Repository) AwaitThreeDS(ctx context.Context, id string, from domain.PaymentStatus, orderID string) error {
+	_, err := r.set(ctx,
+		bson.M{fieldID: id, fieldStatus: from},
+		bson.M{fieldStatus: domain.PaymentStatusAwaitingConfirmation, "threeDSOrderId": orderID},
+	)
+	if err != nil {
+		return fmt.Errorf("await 3-D Secure of payment: %w", err)
+	}
+
+	return nil
+}
+
 // DeclineUnconfirmed declines a payment that waits for the payer's confirmation, and leaves
 // it as it is when the payer has approved it: then its charge is under way.
 func (r *Repository) DeclineUnconfirmed(ctx context.Context, id string, reason domain.DeclineReason) error {

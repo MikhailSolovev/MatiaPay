@@ -1,6 +1,7 @@
 // Package charge takes a payment's amount from the payer's stored card and brings a payment
 // that waits to where it stands now. Both apps lead here: the merchant's when the face alone
-// is enough, the customer's when the payer confirms on their own phone.
+// is enough, the customer's when the payer confirms on their own phone. A charge the payer's
+// bank asks 3-D Secure for waits until they pass it in their own app.
 package charge
 
 import (
@@ -43,20 +44,20 @@ func (s *Service) Start(ctx context.Context, payment *domain.Payment, customerID
 		return s.payments.Get(ctx, payment.MerchantID, payment.ID)
 	}
 
-	state, err := s.acquirer.Pay(ctx, domain.Order{
+	charged, err := s.acquirer.Pay(ctx, domain.Order{
 		Number: payment.ID, Amount: payment.Amount, CustomerID: customerID, BindingID: bindingID,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return s.finish(ctx, payment, state)
+	return s.finish(ctx, payment, charged)
 }
 
 // Settle ends a payment whose charge was started by a call that never learned how it went.
 // It only asks the acquirer: the charge of a payment is started once.
 func (s *Service) Settle(ctx context.Context, payment *domain.Payment) (*domain.Payment, error) {
-	state, err := s.acquirer.State(ctx, payment.ID)
+	charged, err := s.acquirer.State(ctx, payment.ID)
 	if errors.Is(err, domain.ErrOrderNotFound) {
 		if time.Since(payment.ChargeStartedAt) < window {
 			// The call that started the charge may still be on its way to the acquirer.
@@ -71,12 +72,13 @@ func (s *Service) Settle(ctx context.Context, payment *domain.Payment) (*domain.
 		return nil, err
 	}
 
-	return s.finish(ctx, payment, state)
+	return s.finish(ctx, payment, charged)
 }
 
-// Refresh brings a payment that waits to where it stands now: a charge nobody saw the end of
-// is settled with the acquirer, a confirmation the payer did not give in time is declined.
-// Any other payment is returned as it is. The apps poll through it, so they get to the end.
+// Refresh brings a payment that waits to where it stands now: a charge nobody saw the end of,
+// or one the payer passes 3-D Secure for, is settled with the acquirer; a confirmation the
+// payer did not give us in time is declined. Any other payment is returned as it is. The apps
+// poll through it, so they get to the end.
 func (s *Service) Refresh(ctx context.Context, payment *domain.Payment) (*domain.Payment, error) {
 	if payment.ChargeInFlight() {
 		settled, err := s.Settle(ctx, payment)
@@ -114,18 +116,29 @@ func (s *Service) DeclineUnconfirmed(ctx context.Context, payment *domain.Paymen
 }
 
 // finish moves a payment to where the acquirer says its charge ended.
-func (s *Service) finish(ctx context.Context, payment *domain.Payment, state domain.ChargeState) (*domain.Payment, error) {
-	switch state {
+func (s *Service) finish(ctx context.Context, payment *domain.Payment, charged domain.Charge) (*domain.Payment, error) {
+	switch charged.State {
 	case domain.ChargePaid:
 		if err := s.payments.Move(ctx, payment.ID, payment.Status, domain.PaymentStatusPaid, ""); err != nil {
 			return nil, err
 		}
 
 		return s.payments.Get(ctx, payment.MerchantID, payment.ID)
-	case domain.ChargeDeclined, domain.ChargeNeedsConfirmation:
-		// 3-D Secure needs the payer's own phone. Until the customer app can do that, the
-		// payment is declined and they pay another way (product decision 0006).
+	case domain.ChargeDeclined:
 		return s.Decline(ctx, payment, domain.DeclineReasonCardDeclined)
+	case domain.ChargeNeedsConfirmation:
+		// The bank asks the payer for 3-D Secure: the payment waits until they pass it in their
+		// own app (product decision 0011). Nobody here ends that wait: the acquirer closes an
+		// order the payer does not confirm, and it then reads as declined.
+		if payment.AwaitsThreeDS() {
+			return payment, nil
+		}
+
+		if err := s.payments.AwaitThreeDS(ctx, payment.ID, payment.Status, charged.OrderID); err != nil {
+			return nil, err
+		}
+
+		return s.payments.Get(ctx, payment.MerchantID, payment.ID)
 	case domain.ChargePending:
 	}
 

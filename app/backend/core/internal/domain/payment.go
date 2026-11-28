@@ -59,6 +59,9 @@ type Payment struct {
 	// ConfirmBy is set when the payment waits for the payer's confirmation on their own phone:
 	// one that comes later is not taken, and the payment is declined.
 	ConfirmBy time.Time `bson:"confirmBy,omitempty"`
+	// ThreeDSOrderID is the acquirer's id of the order, set when the payer's bank asks for
+	// 3-D Secure: the payer passes it in their own app, which opens the acquirer's SDK with this id.
+	ThreeDSOrderID string `bson:"threeDSOrderId,omitempty"`
 }
 
 // ChargeInFlight tells whether the charge was started and nobody noted how it ended.
@@ -66,6 +69,11 @@ func (p *Payment) ChargeInFlight() bool {
 	waits := p.Status == PaymentStatusAwaitingEvidence || p.Status == PaymentStatusAwaitingConfirmation
 
 	return waits && !p.ChargeStartedAt.IsZero()
+}
+
+// AwaitsThreeDS tells whether the payment waits for the payer to pass their bank's 3-D Secure.
+func (p *Payment) AwaitsThreeDS() bool {
+	return p.Status == PaymentStatusAwaitingConfirmation && p.ThreeDSOrderID != ""
 }
 
 // Order is a card payment at the acquirer.
@@ -78,7 +86,14 @@ type Order struct {
 	BindingID  string
 }
 
-// ChargeState is what the acquirer says about an order.
+// Charge is what the acquirer says about the charge of an order.
+type Charge struct {
+	State ChargeState
+	// OrderID is the acquirer's own id of the order, set when the state is
+	// ChargeNeedsConfirmation: the payer passes 3-D Secure with it.
+	OrderID string
+}
+
 type ChargeState string
 
 const (

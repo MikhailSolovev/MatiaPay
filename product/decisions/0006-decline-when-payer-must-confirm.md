@@ -1,6 +1,6 @@
 # 0006: Decline a payment when the payer would have to confirm on their own phone
 
-- **Status:** accepted for 3-D Secure; for our own step-up superseded by [0007](0007-step-up-waits-for-the-payer.md)
+- **Status:** superseded by [0007](0007-step-up-waits-for-the-payer.md) for our own step-up and by [0011](0011-three-d-secure-in-the-payers-app.md) for 3-D Secure
 - **Date:** 2026-11-28
 - **Deciders:** product owner
 

@@ -1,5 +1,5 @@
 // Package account is the customer's account as a whole: how far enrolment got, the linked
-// card, the phone pushes go to, and deleting the face data.
+// card, and deleting the face data.
 package account
 
 import (
@@ -47,9 +47,4 @@ func (s *Service) DeleteFaceData(ctx context.Context, customerID string) error {
 	}
 
 	return s.customers.DeleteFaceData(ctx, customerID)
-}
-
-// RegisterPushToken notes the APNs token of the customer's phone.
-func (s *Service) RegisterPushToken(ctx context.Context, customerID, token string) error {
-	return s.customers.SetPushToken(ctx, customerID, token)
 }
