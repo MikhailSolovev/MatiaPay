@@ -6,7 +6,7 @@
 
 ## Context
 
-Something has to own the payment flow: challenge and nonce, App Attest check, calling the face service, 1:N search, the decision, the JCC payment, evidence storage.
+Something has to own the payment flow: the challenge, calling the face service, 1:N search, the decision, the JCC payment, evidence storage.
 
 ## Options considered
 

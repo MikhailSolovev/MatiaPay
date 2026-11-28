@@ -5,11 +5,9 @@ package payments
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/config"
@@ -18,20 +16,17 @@ import (
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/domain"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/attempts"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/cards"
-	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/devices"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/payments"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/templates"
-	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/appattest"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/charge"
 )
 
 const (
-	nonceBytes = 32
 	// Time for the payer to show the gesture and for the app to send the evidence.
 	evidenceTTL     = 10 * time.Second
 	defaultPageSize = 20
-	// Longer than a call that started a charge can live. After it, a charge the acquirer
-	// never heard of is over: nothing was taken and nothing will be.
-	chargeWindow = 2 * time.Minute
+	// Time for the payer to take their phone and confirm a payment the face alone is not enough for.
+	confirmationTTL = 2 * time.Minute
 	// Payment ids are random: on a clash, draw again.
 	idAttempts = 3
 	// No 0, 1, I and O: the id is read aloud and typed.
@@ -43,41 +38,35 @@ var gestures = []domain.Gesture{
 }
 
 type Service struct {
-	logger     *slog.Logger
 	thresholds config.Decision
 	payments   *payments.Repository
-	devices    *devices.Repository
 	attempts   *attempts.Repository
 	templates  *templates.Repository
 	cards      *cards.Repository
-	verifier   *appattest.Verifier
 	face       *face.Client
 	acquirer   *jcc.Client
+	charges    *charge.Service
 }
 
 func New(
-	logger *slog.Logger,
 	cfg *config.AppConfig,
 	paymentsRepo *payments.Repository,
-	devicesRepo *devices.Repository,
 	attemptsRepo *attempts.Repository,
 	templatesRepo *templates.Repository,
 	cardsRepo *cards.Repository,
-	verifier *appattest.Verifier,
 	faceClient *face.Client,
 	acquirer *jcc.Client,
+	charges *charge.Service,
 ) *Service {
 	return &Service{
-		logger:     logger,
 		thresholds: cfg.Decision,
 		payments:   paymentsRepo,
-		devices:    devicesRepo,
 		attempts:   attemptsRepo,
 		templates:  templatesRepo,
 		cards:      cardsRepo,
-		verifier:   verifier,
 		face:       faceClient,
 		acquirer:   acquirer,
+		charges:    charges,
 	}
 }
 
@@ -90,7 +79,7 @@ func (s *Service) Start(ctx context.Context, merchantID string, amount domain.Mo
 	// MongoDB keeps milliseconds: cut now, so the payment reads back as it was returned.
 	now := time.Now().UTC().Truncate(time.Millisecond)
 
-	random := make([]byte, nonceBytes+1)
+	random := make([]byte, 1)
 	_, _ = rand.Read(random) // never fails
 
 	payment := &domain.Payment{
@@ -98,8 +87,7 @@ func (s *Service) Start(ctx context.Context, merchantID string, amount domain.Mo
 		Amount:     amount,
 		Status:     domain.PaymentStatusAwaitingEvidence,
 		// The server draws the gesture, so the phone cannot prepare an answer (product decision 0002).
-		Gesture:   gestures[int(random[nonceBytes])%len(gestures)],
-		Nonce:     random[:nonceBytes],
+		Gesture:   gestures[int(random[0])%len(gestures)],
 		ExpiresAt: now.Add(evidenceTTL),
 		CreatedAt: now,
 	}
@@ -133,14 +121,13 @@ func (s *Service) SubmitEvidence(ctx context.Context, merchantID, paymentID stri
 
 	// An earlier call started the charge and never learned how it went. The evidence does not
 	// matter any more: only the acquirer knows whether the card was charged.
-	if payment.CustomerID != "" {
-		return s.settle(ctx, payment)
+	if payment.ChargeInFlight() {
+		return s.charges.Settle(ctx, payment)
 	}
 
 	attempt := &domain.Attempt{
 		PaymentID:    payment.ID,
 		MerchantID:   merchantID,
-		KeyID:        evidence.KeyID,
 		Amount:       payment.Amount,
 		GestureAsked: payment.Gesture,
 		GestureSeen:  evidence.Gesture,
@@ -153,7 +140,7 @@ func (s *Service) SubmitEvidence(ctx context.Context, merchantID, paymentID stri
 		return nil, err
 	}
 
-	// The card of the customer the face says it is, when the face alone is enough.
+	// The card of the customer the face says it is, when the payment may go on.
 	var bindingID string
 
 	if attempt.FailedCheck == "" {
@@ -162,7 +149,7 @@ func (s *Service) SubmitEvidence(ctx context.Context, merchantID, paymentID stri
 		switch attempt.Outcome {
 		case domain.OutcomeDecline:
 			attempt.FailedCheck = domain.CheckMatch
-		case domain.OutcomeApprove:
+		case domain.OutcomeApprove, domain.OutcomeStepUp:
 			bindingID, err = s.cards.ActiveBindingID(ctx, attempt.Candidates[0].UserID)
 			if errors.Is(err, domain.ErrCardNotFound) {
 				attempt.FailedCheck, err = domain.CheckCard, nil
@@ -171,9 +158,6 @@ func (s *Service) SubmitEvidence(ctx context.Context, merchantID, paymentID stri
 			if err != nil {
 				return nil, err
 			}
-		case domain.OutcomeStepUp:
-			// The payer would confirm on their own phone. Until the customer app can do that,
-			// the payment is declined below and they pay another way (product decision 0006).
 		}
 	}
 
@@ -182,7 +166,20 @@ func (s *Service) SubmitEvidence(ctx context.Context, merchantID, paymentID stri
 	}
 
 	if bindingID != "" {
-		return s.charge(ctx, payment, attempt.Candidates[0].UserID, bindingID)
+		customerID := attempt.Candidates[0].UserID
+
+		if attempt.Outcome == domain.OutcomeApprove {
+			return s.charges.Start(ctx, payment, customerID, bindingID)
+		}
+
+		// Probably them, not surely, or the amount is large: the payment waits until they
+		// confirm it on their own phone (product decision 0007). Nothing is charged before.
+		err = s.payments.AwaitConfirmation(ctx, payment.ID, customerID, time.Now().Add(confirmationTTL))
+		if err != nil {
+			return nil, err
+		}
+
+		return s.payments.Get(ctx, merchantID, paymentID)
 	}
 
 	// The merchant's phone learns only this much, never which check failed.
@@ -193,30 +190,21 @@ func (s *Service) SubmitEvidence(ctx context.Context, merchantID, paymentID stri
 		reason = domain.DeclineReasonExpired
 	case domain.CheckCard:
 		reason = domain.DeclineReasonCardDeclined
-	case domain.CheckDevice, domain.CheckGesture, domain.CheckFace, domain.CheckLiveness, domain.CheckDepth, domain.CheckMatch:
+	case domain.CheckGesture, domain.CheckFace, domain.CheckLiveness, domain.CheckDepth, domain.CheckMatch:
 	}
 
-	return s.decline(ctx, payment, reason)
+	return s.charges.Decline(ctx, payment, reason)
 }
 
-// Get returns the merchant's payment. A payment whose charge was started and never finished
-// is settled with the acquirer first, so the app that polls it gets to the end.
+// Get returns the merchant's payment, where it stands now: the app polls it while a charge is
+// under way or the payer confirms on their phone, and so gets to the end.
 func (s *Service) Get(ctx context.Context, merchantID, paymentID string) (*domain.Payment, error) {
 	payment, err := s.payments.Get(ctx, merchantID, paymentID)
 	if err != nil {
 		return nil, err
 	}
 
-	if payment.Status != domain.PaymentStatusAwaitingEvidence || payment.CustomerID == "" {
-		return payment, nil
-	}
-
-	settled, err := s.settle(ctx, payment)
-	if errors.Is(err, domain.ErrChargePending) {
-		return payment, nil
-	}
-
-	return settled, err
+	return s.charges.Refresh(ctx, payment)
 }
 
 // List returns a page of the merchant's payments, newest first, and the token of the next
@@ -226,33 +214,7 @@ func (s *Service) List(ctx context.Context, merchantID string, pageSize int, pag
 		pageSize = defaultPageSize
 	}
 
-	// The token is the id of the last payment of the previous page.
-	var after *domain.Payment
-
-	if pageToken != "" {
-		var err error
-
-		after, err = s.payments.Get(ctx, merchantID, pageToken)
-		if errors.Is(err, domain.ErrPaymentNotFound) {
-			return nil, "", domain.ErrPageTokenBad
-		}
-
-		if err != nil {
-			return nil, "", err
-		}
-	}
-
-	// One more than asked for tells whether there is a next page.
-	page, err := s.payments.List(ctx, merchantID, after, pageSize+1)
-	if err != nil {
-		return nil, "", err
-	}
-
-	if len(page) <= pageSize {
-		return page, "", nil
-	}
-
-	return page[:pageSize], page[pageSize-1].ID, nil
+	return s.payments.Page(ctx, merchantID, pageSize, pageToken)
 }
 
 // Refund gives the whole amount back. A payment already refunded is returned as it is.
@@ -284,93 +246,11 @@ func (s *Service) Refund(ctx context.Context, merchantID, paymentID string) (*do
 	return nil, fmt.Errorf("payment %s: unknown status %q", payment.ID, payment.Status)
 }
 
-// charge takes the amount from the customer's stored card.
-func (s *Service) charge(ctx context.Context, payment *domain.Payment, customerID, bindingID string) (*domain.Payment, error) {
-	// Mark the payment first. From here on only the acquirer knows whether money moved, and a
-	// later call must ask it instead of deciding again: say, declining as expired a payment
-	// whose card was charged.
-	payment.CustomerID, payment.ChargeStartedAt = customerID, time.Now()
-
-	started, err := s.payments.StartCharge(ctx, payment.ID, customerID, payment.ChargeStartedAt)
-	if err != nil {
-		return nil, err
-	}
-
-	if !started {
-		// A call that came first decided the payment or charges it now.
-		return s.payments.Get(ctx, payment.MerchantID, payment.ID)
-	}
-
-	state, err := s.acquirer.Pay(ctx, domain.Order{
-		Number: payment.ID, Amount: payment.Amount, CustomerID: customerID, BindingID: bindingID,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return s.finish(ctx, payment, state)
-}
-
-// settle ends a payment whose charge was started by a call that never learned how it went.
-// It only asks the acquirer: the charge of a payment is started once.
-func (s *Service) settle(ctx context.Context, payment *domain.Payment) (*domain.Payment, error) {
-	state, err := s.acquirer.State(ctx, payment.ID)
-	if errors.Is(err, domain.ErrOrderNotFound) {
-		if time.Since(payment.ChargeStartedAt) < chargeWindow {
-			// The call that started the charge may still be on its way to the acquirer.
-			return nil, domain.ErrChargePending
-		}
-
-		// It never got there, and now it never will: nothing was taken.
-		return s.decline(ctx, payment, domain.DeclineReasonCardDeclined)
-	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	return s.finish(ctx, payment, state)
-}
-
-// finish moves a payment to where the acquirer says its charge ended.
-func (s *Service) finish(ctx context.Context, payment *domain.Payment, state domain.ChargeState) (*domain.Payment, error) {
-	switch state {
-	case domain.ChargePaid:
-		err := s.payments.Move(ctx, payment.ID, domain.PaymentStatusAwaitingEvidence, domain.PaymentStatusPaid, "")
-		if err != nil {
-			return nil, err
-		}
-
-		return s.payments.Get(ctx, payment.MerchantID, payment.ID)
-	case domain.ChargeDeclined, domain.ChargeNeedsConfirmation:
-		// 3-D Secure needs the payer's own phone. Until the customer app can do that, the
-		// payment is declined and they pay another way (product decision 0006).
-		return s.decline(ctx, payment, domain.DeclineReasonCardDeclined)
-	case domain.ChargePending:
-	}
-
-	return nil, domain.ErrChargePending
-}
-
-func (s *Service) decline(ctx context.Context, payment *domain.Payment, reason domain.DeclineReason) (*domain.Payment, error) {
-	err := s.payments.Move(ctx, payment.ID, domain.PaymentStatusAwaitingEvidence, domain.PaymentStatusDeclined, reason)
-	if err != nil {
-		return nil, err
-	}
-
-	return s.payments.Get(ctx, payment.MerchantID, payment.ID)
-}
-
 // check runs the checks that come before the match, in the order of the decision flow,
 // and names the first one that failed, "" when all passed. It fills the attempt on the way.
 func (s *Service) check(ctx context.Context, payment *domain.Payment, evidence *domain.Evidence, attempt *domain.Attempt) (domain.Check, error) {
 	if !time.Now().Before(payment.ExpiresAt) {
 		return domain.CheckExpiry, nil
-	}
-
-	genuine, err := s.fromRegisteredDevice(ctx, payment, evidence)
-	if err != nil || !genuine {
-		return domain.CheckDevice, err
 	}
 
 	if evidence.Gesture != payment.Gesture {
@@ -418,31 +298,6 @@ func (s *Service) check(ctx context.Context, payment *domain.Payment, evidence *
 	attempt.Candidates, err = s.templates.Search(ctx, face.Embedding, analysis.EmbeddingModel)
 
 	return "", err
-}
-
-// fromRegisteredDevice tells whether the evidence is signed, for this payment, by a device of
-// the merchant, with an assertion that was not used before.
-func (s *Service) fromRegisteredDevice(ctx context.Context, payment *domain.Payment, evidence *domain.Evidence) (bool, error) {
-	device, err := s.devices.Get(ctx, payment.MerchantID, evidence.KeyID)
-	if errors.Is(err, domain.ErrDeviceNotFound) {
-		return false, nil
-	}
-
-	if err != nil {
-		return false, err
-	}
-
-	// The app signs clientDataHash = SHA-256(nonce || evidence).
-	clientDataHash := sha256.Sum256(append(append([]byte{}, payment.Nonce...), evidence.Raw...))
-
-	counter, err := s.verifier.Assertion(evidence.Assertion, device.PublicKey, clientDataHash[:])
-	if err != nil {
-		s.logger.InfoContext(ctx, "payment evidence assertion refused", "payment", payment.ID, "error", err)
-
-		return false, nil
-	}
-
-	return s.devices.AdvanceCounter(ctx, device.KeyID, int64(counter))
 }
 
 // newPaymentID returns an id like "MP-7Q4K-2291".

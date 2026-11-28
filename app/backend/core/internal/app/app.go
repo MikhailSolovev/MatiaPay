@@ -3,8 +3,8 @@
 package app
 
 import (
-	"crypto/x509"
 	"log/slog"
+	"time"
 
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
@@ -20,22 +20,28 @@ import (
 	customerdevicev1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/device/v1"
 	enrolmentv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/enrolment/v1"
 	customerpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/payments/v1"
-	merchantdevicev1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/device/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/payments/v1"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/attempts"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/cards"
-	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/challenges"
-	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/devices"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/customers"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/payments"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/templates"
-	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/appattest"
-	merchantdevice "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/merchant/device"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/charge"
+	customeraccount "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/customer/account"
+	customercard "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/customer/card"
+	customerenrolment "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/customer/enrolment"
+	customerpayments "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/customer/payments"
 	merchantpayments "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/merchant/payments"
 )
+
+// The first start on a new database waits for MongoDB to build the vector index of the face
+// templates, which takes longer than Fx's 15 seconds.
+const startTimeout = 2 * time.Minute
 
 func NewApp() *fx.App {
 	return fx.New(
 		DependenciesGraph(),
+		fx.StartTimeout(startTimeout),
 		fx.WithLogger(func(logger *slog.Logger) fxevent.Logger {
 			return &fxevent.SlogLogger{Logger: logger}
 		}),
@@ -54,25 +60,22 @@ func DependenciesGraph() fx.Option {
 				fx.ParamTags(``, ``, ``, `group:"grpcRegistrars"`),
 			),
 			mongo.New,
-			challenges.New,
-			devices.New,
 			payments.New,
 			attempts.New,
 			templates.New,
 			cards.New,
+			customers.New,
 			face.NewExternalClient,
 			face.New,
 			jcc.NewExternalClient,
 			jcc.New,
-			// Requests of the merchant app must come from our app on a real iPhone (product decision 0002).
-			appattest.AppleRoots,
-			func(cfg *config.AppConfig, roots *x509.CertPool) *appattest.Verifier {
-				return appattest.New(cfg.AppAttest.AppID, cfg.AppAttest.Development, roots)
-			},
-			merchantdevice.New,
+			charge.New,
 			merchantpayments.New,
+			customerenrolment.New,
+			customercard.New,
+			customeraccount.New,
+			customerpayments.New,
 			// Merchant app.
-			grpc.AsRegistrar(merchantdevicev1.New),
 			grpc.AsRegistrar(merchantpaymentsv1.New),
 			// Customer app.
 			grpc.AsRegistrar(accountv1.New),

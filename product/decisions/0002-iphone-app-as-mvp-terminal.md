@@ -1,6 +1,6 @@
 # 0002: Merchant's iPhone app as the MVP terminal
 
-- **Status:** accepted
+- **Status:** accepted; App Attest and the nonce are dropped by [0008](0008-no-app-attest-in-the-mvp.md)
 - **Date:** 2026-11-27
 - **Deciders:** product owner
 
@@ -20,7 +20,7 @@ Option 2 for the MVP. A dedicated device stays an option for high-volume merchan
 ## Consequences
 
 - Zero hardware cost for the merchant; onboarding is an App Store download.
-- We don't control the device, so: the server issues the random gesture with a one-time nonce, every request carries an App Attest assertion, and merchants have daily limits and a payout delay at the start.
+- We don't control the device, so: the server issues the random gesture, and merchants have daily limits and a payout delay at the start.
 - Only iPhones with a TrueDepth camera (Face ID models) are supported. Android is out of MVP scope.
 - Face ID is not used: it authenticates the phone owner (the merchant), not the customer.
 - Releases go through App Store review; face and depth data must be declared in the privacy details and used only for payment.

@@ -1,11 +1,9 @@
 package merchant
 
 import (
-	"crypto/sha256"
 	"io"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -14,8 +12,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -23,7 +19,6 @@ import (
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/domain"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/test/base"
 	facev1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/backend/face/v1"
-	merchantdevicev1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/merchant/device/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/merchant/payments/v1"
 	commonv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/common/v1"
 )
@@ -62,12 +57,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_Declined() {
 	tests := []struct {
 		name string
 		// One thing wrong in an otherwise honest checkout.
-		expired               bool
-		deviceNotRegistered   bool
-		deviceOfOtherMerchant bool
-		// signedNonce is what the evidence is signed over with, instead of the payment's nonce.
-		signedNonce  []byte
-		counterUsed  bool
+		expired      bool
 		wrongGesture bool
 		noDepthMap   bool
 		// faceResponse is the answer of the face service; nil when the decision must come without calling it.
@@ -89,30 +79,6 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_Declined() {
 			expired:    true,
 			wantReason: merchantpaymentsv1.DeclineReason_DECLINE_REASON_EXPIRED,
 			wantCheck:  domain.CheckExpiry,
-		},
-		{
-			name:                "device is not registered",
-			deviceNotRegistered: true,
-			wantReason:          merchantpaymentsv1.DeclineReason_DECLINE_REASON_NOT_RECOGNISED,
-			wantCheck:           domain.CheckDevice,
-		},
-		{
-			name:                  "device of another merchant",
-			deviceOfOtherMerchant: true,
-			wantReason:            merchantpaymentsv1.DeclineReason_DECLINE_REASON_NOT_RECOGNISED,
-			wantCheck:             domain.CheckDevice,
-		},
-		{
-			name:        "evidence signed for another payment",
-			signedNonce: []byte("nonce of another payment"),
-			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_NOT_RECOGNISED,
-			wantCheck:   domain.CheckDevice,
-		},
-		{
-			name:        "assertion counter did not grow",
-			counterUsed: true,
-			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_NOT_RECOGNISED,
-			wantCheck:   domain.CheckDevice,
 		},
 		{
 			name:         "wrong gesture",
@@ -170,34 +136,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_Declined() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			// Given a merchant with an iPhone registered with App Attest.
-			device := s.Apple.NewDevice(base.AppID)
-
-			if !tt.deviceNotRegistered {
-				deviceClient := s.MerchantDeviceGRPCClient
-				if tt.deviceOfOtherMerchant {
-					deviceClient = merchantdevicev1.NewDeviceServiceClient(s.Dial(base.OtherMerchantToken))
-				}
-
-				registration, err := deviceClient.StartDeviceRegistration(s.Ctx, &merchantdevicev1.StartDeviceRegistrationRequest{})
-				s.Require().NoError(err)
-
-				challengeHash := sha256.Sum256(registration.GetChallenge())
-
-				_, err = deviceClient.RegisterDevice(s.Ctx, &merchantdevicev1.RegisterDeviceRequest{
-					Challenge: registration.GetChallenge(), KeyId: device.KeyID, Attestation: device.Attest(challengeHash[:]),
-				})
-				s.Require().NoError(err)
-			}
-
-			if tt.counterUsed {
-				// The device's next assertion has counter 1, and now the service has seen 1 already.
-				_, err := s.DB.Collection("merchant_devices").UpdateByID(s.Ctx, device.KeyID,
-					bson.M{"$set": bson.M{"counter": 1}})
-				s.Require().NoError(err)
-			}
-
-			// And a payment of €12.50 that waits for the payer.
+			// Given a payment of €12.50 that waits for the payer.
 			started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
 				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 1250, Currency: "EUR"}})
 			s.Require().NoError(err)
@@ -239,23 +178,9 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_Declined() {
 					Return(tt.faceResponse, nil).Once()
 			}
 
-			evidenceBytes, err := proto.Marshal(evidence)
-			s.Require().NoError(err)
+			request := &merchantpaymentsv1.SubmitPaymentEvidenceRequest{PaymentId: started.GetPayment().GetId(), Evidence: evidence}
 
-			nonce := started.GetNonce()
-			if tt.signedNonce != nil {
-				nonce = tt.signedNonce
-			}
-
-			clientDataHash := sha256.Sum256(append(slices.Clone(nonce), evidenceBytes...))
-			request := &merchantpaymentsv1.SubmitPaymentEvidenceRequest{
-				PaymentId: started.GetPayment().GetId(),
-				Evidence:  evidenceBytes,
-				KeyId:     device.KeyID,
-				Assertion: device.Assert(clientDataHash[:]),
-			}
-
-			// When the app signs SHA-256(nonce || evidence) with the device's key and sends the evidence.
+			// When the app sends the evidence.
 			got, err := s.MerchantPaymentsGRPCClient.SubmitPaymentEvidence(s.Ctx, request)
 
 			// Then the payment is declined, with a reason that does not tell which check failed.
@@ -359,14 +284,23 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			wantCheck:   domain.CheckCard,
 		},
 		{
-			name:        "an amount over the face-only limit needs Anna's confirmation on her own phone",
+			name:        "an amount over the face-only limit waits for Anna's confirmation on her own phone",
 			payerFace:   annaFace,
 			amountMinor: 5001,
 			cardLinked:  true,
-			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
-			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_NOT_RECOGNISED,
+			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_CONFIRMATION,
 			wantScore:   1,
 			wantOutcome: domain.OutcomeStepUp,
+		},
+		{
+			name:        "an amount over the face-only limit, and Anna has no card to confirm a charge of",
+			payerFace:   annaFace,
+			amountMinor: 5001,
+			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
+			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
+			wantScore:   1,
+			wantOutcome: domain.OutcomeStepUp,
+			wantCheck:   domain.CheckCard,
 		},
 		{
 			name:        "the payer looks like nobody enrolled",
@@ -381,8 +315,9 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 		},
 	}
 
-	// Given Anna, an enrolled customer: her face template is stored and the vector index
-	// exists, as enrolment will leave them.
+	// Given Anna, an enrolled customer: her face template is stored, as enrolment leaves it.
+	// Set straight in the database, to keep this test about the payment: enrolment has its
+	// own tests in test/cases/customer.
 	anna := bson.NewObjectID()
 	faceTemplates := s.DB.Collection("face_templates")
 
@@ -391,17 +326,8 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 	})
 	s.Require().NoError(err)
 
-	_, err = faceTemplates.SearchIndexes().CreateOne(s.Ctx, mongo.SearchIndexModel{
-		Definition: bson.M{"fields": bson.A{
-			bson.M{"type": "vector", "path": "embedding", "numDimensions": embeddingSize, "similarity": "cosine"},
-			bson.M{"type": "filter", "path": "model"},
-			bson.M{"type": "filter", "path": "status"},
-		}},
-		Options: options.SearchIndexes().SetName("face_vector").SetType("vectorSearch"),
-	})
-	s.Require().NoError(err)
-
-	// The index follows the collection with a delay: wait until a search finds Anna.
+	// The vector index, which the service made at its start, follows the collection with a
+	// delay: wait until a search finds Anna.
 	s.Require().Eventually(func() bool {
 		found, searchErr := faceTemplates.Aggregate(s.Ctx, bson.A{bson.M{"$vectorSearch": bson.M{
 			"index": "face_vector", "path": "embedding", "queryVector": annaFace, "numCandidates": 10, "limit": 1,
@@ -421,34 +347,20 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 				s.Require().NoError(err)
 			}
 
-			// And a merchant with an iPhone registered with App Attest.
-			device := s.Apple.NewDevice(base.AppID)
-
-			registration, err := s.MerchantDeviceGRPCClient.StartDeviceRegistration(s.Ctx, &merchantdevicev1.StartDeviceRegistrationRequest{})
-			s.Require().NoError(err)
-
-			challengeHash := sha256.Sum256(registration.GetChallenge())
-
-			_, err = s.MerchantDeviceGRPCClient.RegisterDevice(s.Ctx, &merchantdevicev1.RegisterDeviceRequest{
-				Challenge: registration.GetChallenge(), KeyId: device.KeyID, Attestation: device.Attest(challengeHash[:]),
-			})
-			s.Require().NoError(err)
-
 			// And a payment that waits for the payer.
 			started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
 				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: tt.amountMinor, Currency: "EUR"}})
 			s.Require().NoError(err)
 
 			// And a payer who shows the asked gesture; the app picks the best face frame, with its depth map.
-			evidenceBytes, err := proto.Marshal(&merchantpaymentsv1.PaymentEvidence{
+			evidence := &merchantpaymentsv1.PaymentEvidence{
 				Frames: []*merchantpaymentsv1.Frame{
 					{Jpeg: []byte("best face frame"), Depth: &commonv1.DepthMap{Width: 1, Height: 1, Data: []byte{0, 0}}},
 					{Jpeg: []byte("gesture frame")},
 				},
 				Gesture:      started.GetGesture(),
 				GestureScore: 0.9,
-			})
-			s.Require().NoError(err)
+			}
 
 			// And a face service that finds one live person in that frame.
 			s.FaceExternalClient.EXPECT().
@@ -513,17 +425,13 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 					Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tt.statusAnswer))}, nil).Once()
 			}
 
-			clientDataHash := sha256.Sum256(append(slices.Clone(started.GetNonce()), evidenceBytes...))
-
-			// When the app signs SHA-256(nonce || evidence) with the device's key and sends the evidence.
+			// When the app sends the evidence.
 			got, err := s.MerchantPaymentsGRPCClient.SubmitPaymentEvidence(s.Ctx, &merchantpaymentsv1.SubmitPaymentEvidenceRequest{
-				PaymentId: started.GetPayment().GetId(),
-				Evidence:  evidenceBytes,
-				KeyId:     device.KeyID,
-				Assertion: device.Assert(clientDataHash[:]),
+				PaymentId: started.GetPayment().GetId(), Evidence: evidence,
 			})
 
-			// Then the merchant sees the payment paid, or declined with a reason that tells only "the face" or "the card".
+			// Then the merchant sees the payment paid, waiting for Anna's own phone, or declined
+			// with a reason that tells only "the face" or "the card".
 			want := proto.CloneOf(started.GetPayment())
 			want.Status = tt.wantStatus
 			want.DeclineReason = tt.wantReason
@@ -543,7 +451,6 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			s.Require().Equal(domain.Attempt{
 				PaymentID:      started.GetPayment().GetId(),
 				MerchantID:     base.MerchantID,
-				KeyID:          device.KeyID,
 				Amount:         domain.Money{AmountMinor: tt.amountMinor, Currency: "EUR"},
 				GestureAsked:   gestureNames[started.GetGesture()],
 				GestureSeen:    gestureNames[started.GetGesture()],
@@ -569,11 +476,10 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 // A call that started a charge may never learn how it went: a timeout, a crash. The payment is
 // then settled by asking the acquirer, never by looking at evidence again.
 func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_ChargeStartedBefore() {
-	evidence, err := proto.Marshal(&merchantpaymentsv1.PaymentEvidence{
+	evidence := &merchantpaymentsv1.PaymentEvidence{
 		Frames:  []*merchantpaymentsv1.Frame{{Jpeg: []byte("best face frame")}, {Jpeg: []byte("gesture frame")}},
 		Gesture: merchantpaymentsv1.Gesture_GESTURE_VICTORY,
-	})
-	s.Require().NoError(err)
+	}
 
 	tests := []struct {
 		name         string
@@ -617,7 +523,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_ChargeStarted
 
 			// When the app sends evidence for the payment again.
 			_, err = s.MerchantPaymentsGRPCClient.SubmitPaymentEvidence(s.Ctx, &merchantpaymentsv1.SubmitPaymentEvidenceRequest{
-				PaymentId: started.GetPayment().GetId(), Evidence: evidence, KeyId: "key", Assertion: []byte{1},
+				PaymentId: started.GetPayment().GetId(), Evidence: evidence,
 			})
 
 			// Then the payment ends where the acquirer says, not declined as expired.
@@ -634,18 +540,19 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_ChargeStarted
 
 // Evidence that breaks its contract is the app's mistake: no payment is looked up or declined.
 func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_InvalidEvidence() {
-	oneFrame, err := proto.Marshal(&merchantpaymentsv1.PaymentEvidence{
-		Frames:  []*merchantpaymentsv1.Frame{{Jpeg: []byte("best face frame")}},
-		Gesture: merchantpaymentsv1.Gesture_GESTURE_VICTORY,
-	})
-	s.Require().NoError(err)
-
 	tests := []struct {
 		name     string
-		evidence []byte
+		evidence *merchantpaymentsv1.PaymentEvidence
 	}{
-		{"one frame, when two are the least", oneFrame},
-		{"not a PaymentEvidence", []byte{0xFF}},
+		{"one frame, when two are the least", &merchantpaymentsv1.PaymentEvidence{
+			Frames:  []*merchantpaymentsv1.Frame{{Jpeg: []byte("best face frame")}},
+			Gesture: merchantpaymentsv1.Gesture_GESTURE_VICTORY,
+		}},
+		{"a gesture the contract does not know", &merchantpaymentsv1.PaymentEvidence{
+			Frames:  []*merchantpaymentsv1.Frame{{Jpeg: []byte("best face frame")}, {Jpeg: []byte("gesture frame")}},
+			Gesture: 99,
+		}},
+		{"no evidence", nil},
 	}
 
 	for _, tt := range tests {
@@ -654,7 +561,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_InvalidEviden
 
 			// When the app sends it.
 			_, submitErr := s.MerchantPaymentsGRPCClient.SubmitPaymentEvidence(s.Ctx, &merchantpaymentsv1.SubmitPaymentEvidenceRequest{
-				PaymentId: "MP-7Q4K-2291", Evidence: tt.evidence, KeyId: "key", Assertion: []byte{1},
+				PaymentId: "MP-7Q4K-2291", Evidence: tt.evidence,
 			})
 
 			// Then it is refused as a bad request.

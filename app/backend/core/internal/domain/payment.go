@@ -48,16 +48,24 @@ type Payment struct {
 	DeclineReason DeclineReason `bson:"declineReason,omitempty"`
 	// Gesture is the one the payer must show.
 	Gesture Gesture `bson:"gesture"`
-	// Nonce is the one-time value the evidence assertion is signed over.
-	Nonce []byte `bson:"nonce"`
 	// ExpiresAt: evidence that arrives later is declined.
 	ExpiresAt time.Time `bson:"expiresAt"`
 	CreatedAt time.Time `bson:"createdAt"`
-	// CustomerID is the recognised customer whose card is charged. It is set, with
-	// ChargeStartedAt, right before the acquirer is called: from then on only the acquirer
-	// knows whether money moved, and no later call may decide the payment by itself.
+	// CustomerID is the recognised customer whose card is charged. ChargeStartedAt is set
+	// right before the acquirer is called: from then on only the acquirer knows whether money
+	// moved, and no later call may decide the payment by itself.
 	CustomerID      string    `bson:"customerId,omitempty"`
 	ChargeStartedAt time.Time `bson:"chargeStartedAt,omitempty"`
+	// ConfirmBy is set when the payment waits for the payer's confirmation on their own phone:
+	// one that comes later is not taken, and the payment is declined.
+	ConfirmBy time.Time `bson:"confirmBy,omitempty"`
+}
+
+// ChargeInFlight tells whether the charge was started and nobody noted how it ended.
+func (p *Payment) ChargeInFlight() bool {
+	waits := p.Status == PaymentStatusAwaitingEvidence || p.Status == PaymentStatusAwaitingConfirmation
+
+	return waits && !p.ChargeStartedAt.IsZero()
 }
 
 // Order is a card payment at the acquirer.
@@ -84,14 +92,9 @@ const (
 
 // Evidence is what the merchant app sends to prove the payer is there and agrees.
 type Evidence struct {
-	// Raw is the serialized evidence, exactly the bytes the app signed.
-	Raw          []byte
 	Frames       []Frame
 	Gesture      Gesture
 	GestureScore float32
-	// KeyID and Assertion are the App Attest proof that Raw comes from a registered device.
-	KeyID     string
-	Assertion []byte
 }
 
 type Frame struct {
@@ -119,6 +122,8 @@ type Face struct {
 	// LivenessScore and DepthScore are 0..1, nil when the face service did not compute them.
 	LivenessScore *float32
 	DepthScore    *float32
+	// Size is the area of the face in the frame, in pixels.
+	Size float32
 }
 
 // Candidate is an enrolled customer whose face is close to the payer's.
@@ -141,7 +146,6 @@ type Check string
 
 const (
 	CheckExpiry   Check = "expiry"
-	CheckDevice   Check = "device"
 	CheckGesture  Check = "gesture"
 	CheckFace     Check = "face"
 	CheckLiveness Check = "liveness"
@@ -156,7 +160,6 @@ const (
 type Attempt struct {
 	PaymentID      string      `bson:"paymentId"`
 	MerchantID     string      `bson:"merchantId"`
-	KeyID          string      `bson:"keyId"`
 	Amount         Money       `bson:"amount"`
 	GestureAsked   Gesture     `bson:"gestureAsked"`
 	GestureSeen    Gesture     `bson:"gestureSeen"`

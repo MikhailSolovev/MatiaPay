@@ -1,5 +1,5 @@
 grpc:
-  # Loopback: the only check is the static merchant token below.
+  # Loopback: the only check is the static tokens below.
   addr: 127.0.0.1:8080
 
 mongo:
@@ -13,15 +13,21 @@ jcc:
   # The sandbox. JCC_USERNAME and JCC_PASSWORD come from the environment: `task` reads them from .env.
   url: https://gateway-test.jcc.com.cy/payment/rest
 
-app_attest:
-  # Placeholder: put the merchant app's "<team id>.<bundle id>" here once the app exists.
-  app_id: TEAMID0000.com.matiapay.merchant
-  development: true
-
 merchant:
   # Local runs only. Send it as "authorization: Bearer local-dev-token".
   tokens:
     local-dev-token: merchant-local
+
+customer:
+  # Local runs only. Send it as "authorization: Bearer local-dev-customer-token".
+  # The customer id is a MongoDB ObjectID in hex.
+  tokens:
+    local-dev-customer-token: "000000000000000000000001"
+
+enrolment:
+  # ENROLMENT_ID_KEY_SECRET comes from the environment: `task` reads it from .env.
+  # Placeholder, NOT calibrated, like the thresholds below.
+  min_id_match: 0.4
 
 # Placeholders, NOT calibrated: the real values come from the prototype on our own camera.
 decision:

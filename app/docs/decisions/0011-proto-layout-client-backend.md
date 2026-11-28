@@ -6,7 +6,7 @@
 
 ## Context
 
-The first contracts had one package per app (`matiapay.merchant.v1`, `matiapay.customer.v1`, `matiapay.face.v1`) with several services each. A breaking change in one area, say device registration, would have meant a new version of the whole app's API. The layout also did not show which contracts leave our infrastructure.
+The first contracts had one package per app (`matiapay.merchant.v1`, `matiapay.customer.v1`, `matiapay.face.v1`) with several services each. A breaking change in one area, say card linking, would have meant a new version of the whole app's API. The layout also did not show which contracts leave our infrastructure.
 
 ## Options considered
 
@@ -20,7 +20,6 @@ Option 2.
 ```
 app/proto/matiapay/
   client/                    called from outside our infrastructure (the iOS apps)
-    merchant/device/v1       DeviceService: App Attest registration
     merchant/payments/v1     PaymentService: checkout, history, refund
     customer/account/v1      AccountService: account state, delete face data
     customer/enrolment/v1    EnrolmentService: consent, ID, selfie
@@ -40,5 +39,5 @@ Packages follow the path: `matiapay.client.merchant.payments.v1`.
 - Imports pin a version: `customer/account/v1` imports `enrolment/v1` and `card/v1`, and stays on them when those get a `v2`.
 - `common/v1` is shared by both sides, so a breaking change there touches everything. Keep it small; a type that must change on one side only moves out of it.
 - Swift is generated from `client/` only, so backend contracts never ship inside the apps. Python is generated from `backend/face` only.
-- Swift files are named by path (`FileNaming=PathToUnderscores`): the `MatiaPayProto` package is one module and cannot hold two `device.pb.swift` files.
+- Swift files are named by path (`FileNaming=PathToUnderscores`): the `MatiaPayProto` package is one module and cannot hold two `payments.pb.swift` files.
 - Remote code generation ([0007](0007-buf-code-generation.md)) allows only 10 `buf generate` requests per hour per IP without a Buf login, and `task proto:gen` makes 3. Every developer runs `buf registry login` once (free account, 960 requests per hour).

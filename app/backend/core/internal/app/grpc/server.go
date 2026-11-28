@@ -18,6 +18,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/config"
+	customerauth "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/auth"
 	merchantauth "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/auth"
 )
 
@@ -57,6 +58,7 @@ func NewApp(lc fx.Lifecycle, logger *slog.Logger, cfg *config.AppConfig, registr
 			errorInterceptor(logger),
 			// Before the rules below: a caller without a token learns nothing about the requests.
 			merchantauth.UnaryServerInterceptor(cfg.Merchant.Tokens),
+			customerauth.UnaryServerInterceptor(cfg.Customer.Tokens),
 			// The rules written in the contracts: a request that breaks one is INVALID_ARGUMENT (tech 0014).
 			grpcprotovalidate.UnaryServerInterceptor(protovalidate.GlobalValidator),
 		),

@@ -1,12 +1,12 @@
 # 0015: Merchant RPCs before sign-in and the acquirer exist
 
-- **Status:** accepted; the two `UNIMPLEMENTED` rows of the table and the first consequence are superseded by [0017](0017-jcc-charge-inline-before-temporal.md)
+- **Status:** accepted; the two `UNIMPLEMENTED` rows of the table and the first consequence are superseded by [0017](0017-jcc-charge-inline-before-temporal.md), and `face_templates` and its vector index now come from enrolment: [0018](0018-customer-rpcs-before-sign-in-and-s3.md); the device check is gone: [0019](0019-contracts-and-core-without-app-attest.md)
 - **Date:** 2026-11-28
 - **Deciders:** product owner
 
 ## Context
 
-The merchant services (`DeviceService`, `PaymentService`) are the first RPCs with logic in the core backend ([0003](0003-go-backend-orchestrator.md)). They need things that are not built yet: merchant sign-in is not designed, no customer can enrol, and the card payment through JCC with Temporal ([0010](0010-temporal-with-postgres.md)) does not exist.
+The merchant's `PaymentService` has the first RPCs with logic in the core backend ([0003](0003-go-backend-orchestrator.md)). They need things that are not built yet: merchant sign-in is not designed, no customer can enrol, and the card payment through JCC with Temporal ([0010](0010-temporal-with-postgres.md)) does not exist.
 
 ## Options considered
 
@@ -21,12 +21,11 @@ Option 3.
 | Part | Now | Replaced by |
 |---|---|---|
 | Who the merchant is | Static bearer tokens in the config (`merchant.tokens`, token to merchant id), checked for every merchant call before the request is looked at | Merchant sign-in |
-| Device check | App Attest verified inside the core against Apple's root CA, committed in `internal/services/appattest/`; the assertion counter is stored per device | — |
-| Payment decision | In the handler: expiry, device, gesture, face service (liveness, depth), `$vectorSearch` top 2, thresholds | — |
+| Payment decision | In the handler: expiry, gesture, face service (liveness, depth), `$vectorSearch` top 2, thresholds | — |
 | A recognised payer (approve or step-up) | `UNIMPLEMENTED`; the payment stays `AWAITING_EVIDENCE` | JCC charge and the payer's confirmation, in Temporal |
 | Refund of a paid payment | `UNIMPLEMENTED` | JCC refund |
 
-State is in MongoDB ([0006](0006-stateless-services.md)): `payments`, `payment_attempts` (the decision record of product decision 0004), `merchant_devices`, `device_challenges` (TTL index), and `face_templates`, which is only read.
+State is in MongoDB ([0006](0006-stateless-services.md)): `payments`, `payment_attempts` (the decision record of product decision 0004), and `face_templates`, which is only read.
 
 How these RPCs are tested is its own decision: [0016](0016-how-we-write-tests.md). The card charge and the refund came with [0017](0017-jcc-charge-inline-before-temporal.md).
 
@@ -38,5 +37,4 @@ How these RPCs are tested is its own decision: [0016](0016-how-we-write-tests.md
 - Nothing creates the `face_vector` index on `face_templates` outside tests; enrolment will. Without it nobody is recognised.
 - A payment whose evidence never arrives stays `AWAITING_EVIDENCE`: there is no timer until Temporal.
 - Not built: merchant daily limits and the payout delay (product decision 0002).
-- The App Attest check follows Apple's documentation and is tested with a test CA, not yet with an attestation from a real iPhone.
 - `task up` now needs `MONGO_URI` in the environment for the core container.

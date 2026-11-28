@@ -77,10 +77,10 @@ public nonisolated enum Matiapay_Client_Merchant_Payments_V1_DeclineReason: Swif
   public typealias RawValue = Int
   case unspecified // = 0
 
-  /// Face, liveness, depth, gesture or device check failed.
+  /// Face, liveness, depth or gesture check failed.
   case notRecognised // = 1
 
-  /// Evidence arrived after expires_at.
+  /// Evidence arrived after expires_at, or the payer did not confirm on their phone in time.
   case expired // = 2
 
   /// The payer rejected the payment on their phone.
@@ -164,9 +164,6 @@ public nonisolated struct Matiapay_Client_Merchant_Payments_V1_StartPaymentRespo
 
   public var gesture: Matiapay_Client_Merchant_Payments_V1_Gesture = .unspecified
 
-  /// One-time value the evidence assertion is signed over.
-  public var nonce: Data = Data()
-
   /// Evidence submitted after this time is declined.
   public var expiresAt: SwiftProtobuf.Google_Protobuf_Timestamp {
     get {_expiresAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
@@ -192,18 +189,20 @@ public nonisolated struct Matiapay_Client_Merchant_Payments_V1_SubmitPaymentEvid
 
   public var paymentID: String = String()
 
-  /// Serialized PaymentEvidence. Sent as bytes so the server hashes exactly what the app signed.
-  public var evidence: Data = Data()
-
-  /// App Attest key id of this device.
-  public var keyID: String = String()
-
-  /// generateAssertion over clientDataHash = SHA-256(nonce || evidence).
-  public var assertion: Data = Data()
+  public var evidence: Matiapay_Client_Merchant_Payments_V1_PaymentEvidence {
+    get {_evidence ?? Matiapay_Client_Merchant_Payments_V1_PaymentEvidence()}
+    set {_evidence = newValue}
+  }
+  /// Returns true if `evidence` has been explicitly set.
+  public var hasEvidence: Bool {self._evidence != nil}
+  /// Clears the value of `evidence`. Subsequent reads from it will return its default value.
+  public mutating func clearEvidence() {self._evidence = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _evidence: Matiapay_Client_Merchant_Payments_V1_PaymentEvidence? = nil
 }
 
 public nonisolated struct Matiapay_Client_Merchant_Payments_V1_PaymentEvidence: Sendable {
@@ -455,7 +454,7 @@ nonisolated extension Matiapay_Client_Merchant_Payments_V1_StartPaymentRequest: 
 
 nonisolated extension Matiapay_Client_Merchant_Payments_V1_StartPaymentResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StartPaymentResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}payment\0\u{1}gesture\0\u{1}nonce\0\u{3}expires_at\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}payment\0\u{1}gesture\0\u{4}\u{2}expires_at\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -465,7 +464,6 @@ nonisolated extension Matiapay_Client_Merchant_Payments_V1_StartPaymentResponse:
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._payment) }()
       case 2: try { try decoder.decodeSingularEnumField(value: &self.gesture) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.nonce) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._expiresAt) }()
       default: break
       }
@@ -483,9 +481,6 @@ nonisolated extension Matiapay_Client_Merchant_Payments_V1_StartPaymentResponse:
     if self.gesture != .unspecified {
       try visitor.visitSingularEnumField(value: self.gesture, fieldNumber: 2)
     }
-    if !self.nonce.isEmpty {
-      try visitor.visitSingularBytesField(value: self.nonce, fieldNumber: 3)
-    }
     try { if let v = self._expiresAt {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
@@ -495,7 +490,6 @@ nonisolated extension Matiapay_Client_Merchant_Payments_V1_StartPaymentResponse:
   public static func ==(lhs: Matiapay_Client_Merchant_Payments_V1_StartPaymentResponse, rhs: Matiapay_Client_Merchant_Payments_V1_StartPaymentResponse) -> Bool {
     if lhs._payment != rhs._payment {return false}
     if lhs.gesture != rhs.gesture {return false}
-    if lhs.nonce != rhs.nonce {return false}
     if lhs._expiresAt != rhs._expiresAt {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -504,7 +498,7 @@ nonisolated extension Matiapay_Client_Merchant_Payments_V1_StartPaymentResponse:
 
 nonisolated extension Matiapay_Client_Merchant_Payments_V1_SubmitPaymentEvidenceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SubmitPaymentEvidenceRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_id\0\u{1}evidence\0\u{3}key_id\0\u{1}assertion\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_id\0\u{1}evidence\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -513,35 +507,29 @@ nonisolated extension Matiapay_Client_Merchant_Payments_V1_SubmitPaymentEvidence
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.paymentID) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.evidence) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.keyID) }()
-      case 4: try { try decoder.decodeSingularBytesField(value: &self.assertion) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._evidence) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.paymentID.isEmpty {
       try visitor.visitSingularStringField(value: self.paymentID, fieldNumber: 1)
     }
-    if !self.evidence.isEmpty {
-      try visitor.visitSingularBytesField(value: self.evidence, fieldNumber: 2)
-    }
-    if !self.keyID.isEmpty {
-      try visitor.visitSingularStringField(value: self.keyID, fieldNumber: 3)
-    }
-    if !self.assertion.isEmpty {
-      try visitor.visitSingularBytesField(value: self.assertion, fieldNumber: 4)
-    }
+    try { if let v = self._evidence {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Matiapay_Client_Merchant_Payments_V1_SubmitPaymentEvidenceRequest, rhs: Matiapay_Client_Merchant_Payments_V1_SubmitPaymentEvidenceRequest) -> Bool {
     if lhs.paymentID != rhs.paymentID {return false}
-    if lhs.evidence != rhs.evidence {return false}
-    if lhs.keyID != rhs.keyID {return false}
-    if lhs.assertion != rhs.assertion {return false}
+    if lhs._evidence != rhs._evidence {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -14,10 +14,12 @@ services:
       # The login of the JCC sandbox API account, from the same place.
       JCC_USERNAME: ${JCC_USERNAME:-}
       JCC_PASSWORD: ${JCC_PASSWORD:-}
+      # The secret behind the keys of ID documents, from the same place: 32 characters or more.
+      ENROLMENT_ID_KEY_SECRET: ${ENROLMENT_ID_KEY_SECRET:-}
     volumes:
       - ./app/backend/core/config/config.local.yaml:/config.local.yaml:ro
     ports:
-      # Loopback only: the only check is the static merchant token of the local config.
+      # Loopback only: the only check is the static tokens of the local config.
       - "127.0.0.1:8080:8080"
 
   face:

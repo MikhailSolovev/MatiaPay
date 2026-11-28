@@ -120,8 +120,7 @@ extension Matiapay_Client_Merchant_Payments_V1_PaymentService {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > Payments in the merchant iPhone app. Accepted only from devices registered with
-    /// > matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+    /// > Payments in the merchant iPhone app. Every call carries the merchant's bearer token
     /// > in the "authorization" metadata (sign-in is not designed yet).
     public protocol StreamingServiceProtocol: GRPCCore.RegistrableRPCService {
         /// Handle the "StartPayment" method.
@@ -221,8 +220,7 @@ extension Matiapay_Client_Merchant_Payments_V1_PaymentService {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > Payments in the merchant iPhone app. Accepted only from devices registered with
-    /// > matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+    /// > Payments in the merchant iPhone app. Every call carries the merchant's bearer token
     /// > in the "authorization" metadata (sign-in is not designed yet).
     public protocol ServiceProtocol: Matiapay_Client_Merchant_Payments_V1_PaymentService.StreamingServiceProtocol {
         /// Handle the "StartPayment" method.
@@ -320,8 +318,7 @@ extension Matiapay_Client_Merchant_Payments_V1_PaymentService {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > Payments in the merchant iPhone app. Accepted only from devices registered with
-    /// > matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+    /// > Payments in the merchant iPhone app. Every call carries the merchant's bearer token
     /// > in the "authorization" metadata (sign-in is not designed yet).
     public protocol SimpleServiceProtocol: Matiapay_Client_Merchant_Payments_V1_PaymentService.ServiceProtocol {
         /// Handle the "StartPayment" method.
@@ -613,8 +610,7 @@ extension Matiapay_Client_Merchant_Payments_V1_PaymentService {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > Payments in the merchant iPhone app. Accepted only from devices registered with
-    /// > matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+    /// > Payments in the merchant iPhone app. Every call carries the merchant's bearer token
     /// > in the "authorization" metadata (sign-in is not designed yet).
     public protocol ClientProtocol: Sendable {
         /// Call the "StartPayment" method.
@@ -737,8 +733,7 @@ extension Matiapay_Client_Merchant_Payments_V1_PaymentService {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > Payments in the merchant iPhone app. Accepted only from devices registered with
-    /// > matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+    /// > Payments in the merchant iPhone app. Every call carries the merchant's bearer token
     /// > in the "authorization" metadata (sign-in is not designed yet).
     public struct Client<Transport>: ClientProtocol where Transport: GRPCCore.ClientTransport {
         private let client: GRPCCore.GRPCClient<Transport>

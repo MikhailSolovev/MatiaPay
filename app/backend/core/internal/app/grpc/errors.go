@@ -20,9 +20,8 @@ var errorCodes = map[error]codes.Code{
 	domain.ErrNotRefundable:       codes.FailedPrecondition,
 	domain.ErrCurrencyUnsupported: codes.InvalidArgument,
 	domain.ErrChargePending:       codes.Unavailable,
-	domain.ErrChallengeUnknown:    codes.FailedPrecondition,
-	domain.ErrAttestationRejected: codes.PermissionDenied,
-	domain.ErrDeviceExists:        codes.AlreadyExists,
+	domain.ErrEnrolmentOrder:      codes.FailedPrecondition,
+	domain.ErrCardExists:          codes.FailedPrecondition,
 }
 
 // errorInterceptor turns a handler's error into a status. The app sees only the text of the

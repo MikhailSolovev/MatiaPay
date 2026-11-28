@@ -2,7 +2,7 @@ version: '3'
 
 tasks:
   run:
-    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080); MONGO_URI, JCC_USERNAME and JCC_PASSWORD come from the environment or .env
+    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080); MONGO_URI, JCC_USERNAME, JCC_PASSWORD and ENROLMENT_ID_KEY_SECRET come from the environment or .env
     # Local secrets, git-ignored.
     dotenv: ['.env']
     env:

@@ -71,6 +71,24 @@ func TestSandbox(t *testing.T) {
 	// Then the gateway refuses.
 	require.Error(t, err)
 	t.Log("refund of an unpaid order:", err)
+
+	// When we ask which card the gateway stored with the order, which nobody paid.
+	_, err = client.LinkedCard(t.Context(), number)
+
+	// Then there is none.
+	require.ErrorIs(t, err, domain.ErrCardNotFound)
+
+	// When we ask it to forget a card it never stored.
+	err = client.Unlink(t.Context(), payment.BindingID)
+
+	// Then nothing is left to forget, and that is no error.
+	require.NoError(t, err)
+
+	// When we ask for an order that stores a card and charges nothing.
+	gatewayOrderID, err := client.LinkCard(t.Context(), "CL-TEST-"+hex.EncodeToString(random), payment.CustomerID)
+
+	// Then the gateway gives one, once JCC lets our account store cards. Until then it refuses.
+	t.Log("order to link a card:", gatewayOrderID, err)
 }
 
 // TestSandbox_PaidOrder checks what needs a charged order: reading its state and refunding it.

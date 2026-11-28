@@ -6,8 +6,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "matiapay/common/v1/common.proto";
 
-// Payments in the merchant iPhone app. Accepted only from devices registered with
-// matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+// Payments in the merchant iPhone app. Every call carries the merchant's bearer token
 // in the "authorization" metadata (sign-in is not designed yet).
 service PaymentService {
   // Creates a payment and returns the random gesture the payer must show.
@@ -35,20 +34,13 @@ message StartPaymentRequest {
 message StartPaymentResponse {
   Payment payment = 1;
   Gesture gesture = 2;
-  // One-time value the evidence assertion is signed over.
-  bytes nonce = 3;
   // Evidence submitted after this time is declined.
   google.protobuf.Timestamp expires_at = 4;
 }
 
 message SubmitPaymentEvidenceRequest {
   string payment_id = 1 [(buf.validate.field).required = true];
-  // Serialized PaymentEvidence. Sent as bytes so the server hashes exactly what the app signed.
-  bytes evidence = 2 [(buf.validate.field).required = true];
-  // App Attest key id of this device.
-  string key_id = 3 [(buf.validate.field).required = true];
-  // generateAssertion over clientDataHash = SHA-256(nonce || evidence).
-  bytes assertion = 4 [(buf.validate.field).required = true];
+  PaymentEvidence evidence = 2 [(buf.validate.field).required = true];
 }
 
 message PaymentEvidence {
@@ -133,9 +125,9 @@ enum Gesture {
 // Deliberately coarse: the merchant's phone is not ours, so it never learns which face check failed.
 enum DeclineReason {
   DECLINE_REASON_UNSPECIFIED = 0;
-  // Face, liveness, depth, gesture or device check failed.
+  // Face, liveness, depth or gesture check failed.
   DECLINE_REASON_NOT_RECOGNISED = 1;
-  // Evidence arrived after expires_at.
+  // Evidence arrived after expires_at, or the payer did not confirm on their phone in time.
   DECLINE_REASON_EXPIRED = 2;
   // The payer rejected the payment on their phone.
   DECLINE_REASON_REJECTED_BY_PAYER = 3;

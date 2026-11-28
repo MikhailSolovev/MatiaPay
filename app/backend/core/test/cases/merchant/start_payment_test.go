@@ -30,14 +30,13 @@ func (s *StartPaymentTestSuite) TestStartPayment() {
 	started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
 		&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 1250, Currency: "EUR"}})
 
-	// Then the server draws the id, the gesture, the nonce and the times.
+	// Then the server draws the id, the gesture and the times.
 	s.Require().NoError(err)
 
 	payment := started.GetPayment()
 	s.Require().Regexp(`^MP-[2-9A-HJ-NP-Z]{4}-\d{4}$`, payment.GetId())
 	s.Require().WithinRange(payment.GetCreatedAt().AsTime(), before.Truncate(time.Millisecond), time.Now())
 	s.Require().NotEqual(merchantpaymentsv1.Gesture_GESTURE_UNSPECIFIED, started.GetGesture())
-	s.Require().Len(started.GetNonce(), 32)
 
 	// And the payment waits for the evidence, for ten seconds.
 	s.RequireProtoEQ(&merchantpaymentsv1.StartPaymentResponse{
@@ -48,7 +47,6 @@ func (s *StartPaymentTestSuite) TestStartPayment() {
 			CreatedAt: payment.GetCreatedAt(),
 		},
 		Gesture:   started.GetGesture(),
-		Nonce:     started.GetNonce(),
 		ExpiresAt: timestamppb.New(payment.GetCreatedAt().AsTime().Add(10 * time.Second)),
 	}, started)
 }

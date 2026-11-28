@@ -14,6 +14,6 @@ The backend and the face service keep no state between requests: no local files,
 
 ## Consequences
 
-- The one-time challenge nonce, merchant daily limits and payment attempts are stored in MongoDB (nonce with a TTL index), not in backend memory.
+- The payment's challenge, merchant daily limits and payment attempts are stored in MongoDB, not in backend memory.
 - Any instance can serve any request, so scaling is adding containers.
 - Model files in the face container are read-only inputs, not state.

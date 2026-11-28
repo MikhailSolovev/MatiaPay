@@ -24,12 +24,15 @@ jcc:
   url: https://gateway-test.jcc.com.cy/payment/rest
   username: file-api
   password: file-password
-app_attest:
-  app_id: TEAMID0000.com.matiapay.merchant
-  development: true
 merchant:
   tokens:
     file-token: merchant-file
+customer:
+  tokens:
+    file-customer-token: "65a000000000000000000001"
+enrolment:
+  id_key_secret: file-secret-0123456789-0123456789
+  min_id_match: 0.4
 decision:
   min_liveness: 0.5
   min_depth: 0.5
@@ -45,8 +48,9 @@ decision:
 			Mongo:     config.Mongo{URI: "mongodb://127.0.0.1:27017", Database: "matiapay"},
 			Face:      config.Face{Addr: "127.0.0.1:50051"},
 			JCC:       config.JCC{URL: "https://gateway-test.jcc.com.cy/payment/rest", Username: "file-api", Password: "file-password"},
-			AppAttest: config.AppAttest{AppID: "TEAMID0000.com.matiapay.merchant", Development: true},
 			Merchant:  config.Merchant{Tokens: map[string]string{"file-token": "merchant-file"}},
+			Customer:  config.Customer{Tokens: map[string]string{"file-customer-token": "65a000000000000000000001"}},
+			Enrolment: config.Enrolment{IDKeySecret: "file-secret-0123456789-0123456789", MinIDMatch: 0.4},
 			Decision: config.Decision{
 				MinLiveness: 0.5, MinDepth: 0.5, Accept: 0.6, Reject: 0.4, MinMargin: 0.1, FaceOnlyLimitMinor: 5000,
 			},
@@ -62,8 +66,10 @@ decision:
 		"JCC_URL":                        "https://gateway.jcc.com.cy/payment/rest",
 		"JCC_USERNAME":                   "env-api",
 		"JCC_PASSWORD":                   "env-password",
-		"APP_ATTEST_APP_ID":              "TEAMID0000.com.matiapay.merchant",
 		"MERCHANT_TOKENS":                "env-token:merchant-env,second-token:merchant-second",
+		"CUSTOMER_TOKENS":                "env-customer-token:65a000000000000000000002",
+		"ENROLMENT_ID_KEY_SECRET":        "env-secret-0123456789-0123456789",
+		"ENROLMENT_MIN_ID_MATCH":         "0.45",
 		"DECISION_MIN_LIVENESS":          "0.7",
 		"DECISION_MIN_DEPTH":             "0.7",
 		"DECISION_ACCEPT":                "0.65",
@@ -98,14 +104,15 @@ decision:
 			name: "environment only, as in a container",
 			env:  environment,
 			want: &config.AppConfig{
-				GRPC:      config.GRPC{Addr: "[::]:8080"},
-				Mongo:     config.Mongo{URI: "mongodb://mongo.internal:27017", Database: "matiapay"},
-				Face:      config.Face{Addr: "face.internal:50051"},
-				JCC:       config.JCC{URL: "https://gateway.jcc.com.cy/payment/rest", Username: "env-api", Password: "env-password"},
-				AppAttest: config.AppAttest{AppID: "TEAMID0000.com.matiapay.merchant"},
+				GRPC:  config.GRPC{Addr: "[::]:8080"},
+				Mongo: config.Mongo{URI: "mongodb://mongo.internal:27017", Database: "matiapay"},
+				Face:  config.Face{Addr: "face.internal:50051"},
+				JCC:   config.JCC{URL: "https://gateway.jcc.com.cy/payment/rest", Username: "env-api", Password: "env-password"},
 				Merchant: config.Merchant{Tokens: map[string]string{
 					"env-token": "merchant-env", "second-token": "merchant-second",
 				}},
+				Customer:  config.Customer{Tokens: map[string]string{"env-customer-token": "65a000000000000000000002"}},
+				Enrolment: config.Enrolment{IDKeySecret: "env-secret-0123456789-0123456789", MinIDMatch: 0.45},
 				Decision: config.Decision{
 					MinLiveness: 0.7, MinDepth: 0.7, Accept: 0.65, Reject: 0.45, MinMargin: 0.15, FaceOnlyLimitMinor: 3000,
 				},
@@ -119,6 +126,16 @@ decision:
 		{
 			name:    "merchant token without a merchant",
 			env:     map[string]string{"CONFIG_PATH": file, "MERCHANT_TOKENS": "token:"},
+			wantErr: "invalid config",
+		},
+		{
+			name:    "customer id that is not an ObjectID",
+			env:     map[string]string{"CONFIG_PATH": file, "CUSTOMER_TOKENS": "token:anna"},
+			wantErr: "invalid config",
+		},
+		{
+			name:    "ID key secret too short to be a secret",
+			env:     map[string]string{"CONFIG_PATH": file, "ENROLMENT_ID_KEY_SECRET": "short"},
 			wantErr: "invalid config",
 		},
 		{
@@ -136,7 +153,6 @@ decision:
 		t.Run(tt.name, func(t *testing.T) {
 			// Empty first, so the developer's own environment does not leak into the test.
 			t.Setenv("CONFIG_PATH", "")
-			t.Setenv("APP_ATTEST_DEVELOPMENT", "")
 			for key := range environment {
 				t.Setenv(key, "")
 			}

@@ -85,9 +85,9 @@ type DeclineReason int32
 
 const (
 	DeclineReason_DECLINE_REASON_UNSPECIFIED DeclineReason = 0
-	// Face, liveness, depth, gesture or device check failed.
+	// Face, liveness, depth or gesture check failed.
 	DeclineReason_DECLINE_REASON_NOT_RECOGNISED DeclineReason = 1
-	// Evidence arrived after expires_at.
+	// Evidence arrived after expires_at, or the payer did not confirm on their phone in time.
 	DeclineReason_DECLINE_REASON_EXPIRED DeclineReason = 2
 	// The payer rejected the payment on their phone.
 	DeclineReason_DECLINE_REASON_REJECTED_BY_PAYER DeclineReason = 3
@@ -188,8 +188,6 @@ type StartPaymentResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Payment *Payment               `protobuf:"bytes,1,opt,name=payment,proto3" json:"payment,omitempty"`
 	Gesture Gesture                `protobuf:"varint,2,opt,name=gesture,proto3,enum=matiapay.client.merchant.payments.v1.Gesture" json:"gesture,omitempty"`
-	// One-time value the evidence assertion is signed over.
-	Nonce []byte `protobuf:"bytes,3,opt,name=nonce,proto3" json:"nonce,omitempty"`
 	// Evidence submitted after this time is declined.
 	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -240,13 +238,6 @@ func (x *StartPaymentResponse) GetGesture() Gesture {
 	return Gesture_GESTURE_UNSPECIFIED
 }
 
-func (x *StartPaymentResponse) GetNonce() []byte {
-	if x != nil {
-		return x.Nonce
-	}
-	return nil
-}
-
 func (x *StartPaymentResponse) GetExpiresAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpiresAt
@@ -255,14 +246,9 @@ func (x *StartPaymentResponse) GetExpiresAt() *timestamppb.Timestamp {
 }
 
 type SubmitPaymentEvidenceRequest struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	PaymentId string                 `protobuf:"bytes,1,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
-	// Serialized PaymentEvidence. Sent as bytes so the server hashes exactly what the app signed.
-	Evidence []byte `protobuf:"bytes,2,opt,name=evidence,proto3" json:"evidence,omitempty"`
-	// App Attest key id of this device.
-	KeyId string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	// generateAssertion over clientDataHash = SHA-256(nonce || evidence).
-	Assertion     []byte `protobuf:"bytes,4,opt,name=assertion,proto3" json:"assertion,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PaymentId     string                 `protobuf:"bytes,1,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	Evidence      *PaymentEvidence       `protobuf:"bytes,2,opt,name=evidence,proto3" json:"evidence,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -304,23 +290,9 @@ func (x *SubmitPaymentEvidenceRequest) GetPaymentId() string {
 	return ""
 }
 
-func (x *SubmitPaymentEvidenceRequest) GetEvidence() []byte {
+func (x *SubmitPaymentEvidenceRequest) GetEvidence() *PaymentEvidence {
 	if x != nil {
 		return x.Evidence
-	}
-	return nil
-}
-
-func (x *SubmitPaymentEvidenceRequest) GetKeyId() string {
-	if x != nil {
-		return x.KeyId
-	}
-	return ""
-}
-
-func (x *SubmitPaymentEvidenceRequest) GetAssertion() []byte {
-	if x != nil {
-		return x.Assertion
 	}
 	return nil
 }
@@ -860,19 +832,16 @@ const file_matiapay_client_merchant_payments_v1_payments_proto_rawDesc = "" +
 	"3matiapay/client/merchant/payments/v1/payments.proto\x12$matiapay.client.merchant.payments.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fmatiapay/common/v1/common.proto\"\x9b\x01\n" +
 	"\x13StartPaymentRequest\x12\x83\x01\n" +
 	"\x06amount\x18\x01 \x01(\v2\x19.matiapay.common.v1.MoneyBP\xbaHM\xba\x01G\n" +
-	"\x0famount.positive\x12\x1damount must be more than zero\x1a\x15this.amount_minor > 0\xc8\x01\x01R\x06amount\"\xf9\x01\n" +
+	"\x0famount.positive\x12\x1damount must be more than zero\x1a\x15this.amount_minor > 0\xc8\x01\x01R\x06amount\"\xe3\x01\n" +
 	"\x14StartPaymentResponse\x12G\n" +
 	"\apayment\x18\x01 \x01(\v2-.matiapay.client.merchant.payments.v1.PaymentR\apayment\x12G\n" +
-	"\agesture\x18\x02 \x01(\x0e2-.matiapay.client.merchant.payments.v1.GestureR\agesture\x12\x14\n" +
-	"\x05nonce\x18\x03 \x01(\fR\x05nonce\x129\n" +
+	"\agesture\x18\x02 \x01(\x0e2-.matiapay.client.merchant.payments.v1.GestureR\agesture\x129\n" +
 	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xae\x01\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xa0\x01\n" +
 	"\x1cSubmitPaymentEvidenceRequest\x12%\n" +
 	"\n" +
-	"payment_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tpaymentId\x12\"\n" +
-	"\bevidence\x18\x02 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\bevidence\x12\x1d\n" +
-	"\x06key_id\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05keyId\x12$\n" +
-	"\tassertion\x18\x04 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\tassertion\"\xed\x01\n" +
+	"payment_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tpaymentId\x12Y\n" +
+	"\bevidence\x18\x02 \x01(\v25.matiapay.client.merchant.payments.v1.PaymentEvidenceB\x06\xbaH\x03\xc8\x01\x01R\bevidence\"\xed\x01\n" +
 	"\x0fPaymentEvidence\x12O\n" +
 	"\x06frames\x18\x01 \x03(\v2+.matiapay.client.merchant.payments.v1.FrameB\n" +
 	"\xbaH\a\x92\x01\x04\b\x02\x10\x03R\x06frames\x12S\n" +
@@ -972,32 +941,33 @@ var file_matiapay_client_merchant_payments_v1_payments_proto_depIdxs = []int32{
 	14, // 1: matiapay.client.merchant.payments.v1.StartPaymentResponse.payment:type_name -> matiapay.client.merchant.payments.v1.Payment
 	0,  // 2: matiapay.client.merchant.payments.v1.StartPaymentResponse.gesture:type_name -> matiapay.client.merchant.payments.v1.Gesture
 	16, // 3: matiapay.client.merchant.payments.v1.StartPaymentResponse.expires_at:type_name -> google.protobuf.Timestamp
-	6,  // 4: matiapay.client.merchant.payments.v1.PaymentEvidence.frames:type_name -> matiapay.client.merchant.payments.v1.Frame
-	0,  // 5: matiapay.client.merchant.payments.v1.PaymentEvidence.gesture:type_name -> matiapay.client.merchant.payments.v1.Gesture
-	17, // 6: matiapay.client.merchant.payments.v1.Frame.depth:type_name -> matiapay.common.v1.DepthMap
-	14, // 7: matiapay.client.merchant.payments.v1.SubmitPaymentEvidenceResponse.payment:type_name -> matiapay.client.merchant.payments.v1.Payment
-	14, // 8: matiapay.client.merchant.payments.v1.GetPaymentResponse.payment:type_name -> matiapay.client.merchant.payments.v1.Payment
-	14, // 9: matiapay.client.merchant.payments.v1.ListPaymentsResponse.payments:type_name -> matiapay.client.merchant.payments.v1.Payment
-	14, // 10: matiapay.client.merchant.payments.v1.RefundPaymentResponse.payment:type_name -> matiapay.client.merchant.payments.v1.Payment
-	15, // 11: matiapay.client.merchant.payments.v1.Payment.amount:type_name -> matiapay.common.v1.Money
-	18, // 12: matiapay.client.merchant.payments.v1.Payment.status:type_name -> matiapay.common.v1.PaymentStatus
-	1,  // 13: matiapay.client.merchant.payments.v1.Payment.decline_reason:type_name -> matiapay.client.merchant.payments.v1.DeclineReason
-	16, // 14: matiapay.client.merchant.payments.v1.Payment.created_at:type_name -> google.protobuf.Timestamp
-	2,  // 15: matiapay.client.merchant.payments.v1.PaymentService.StartPayment:input_type -> matiapay.client.merchant.payments.v1.StartPaymentRequest
-	4,  // 16: matiapay.client.merchant.payments.v1.PaymentService.SubmitPaymentEvidence:input_type -> matiapay.client.merchant.payments.v1.SubmitPaymentEvidenceRequest
-	8,  // 17: matiapay.client.merchant.payments.v1.PaymentService.GetPayment:input_type -> matiapay.client.merchant.payments.v1.GetPaymentRequest
-	10, // 18: matiapay.client.merchant.payments.v1.PaymentService.ListPayments:input_type -> matiapay.client.merchant.payments.v1.ListPaymentsRequest
-	12, // 19: matiapay.client.merchant.payments.v1.PaymentService.RefundPayment:input_type -> matiapay.client.merchant.payments.v1.RefundPaymentRequest
-	3,  // 20: matiapay.client.merchant.payments.v1.PaymentService.StartPayment:output_type -> matiapay.client.merchant.payments.v1.StartPaymentResponse
-	7,  // 21: matiapay.client.merchant.payments.v1.PaymentService.SubmitPaymentEvidence:output_type -> matiapay.client.merchant.payments.v1.SubmitPaymentEvidenceResponse
-	9,  // 22: matiapay.client.merchant.payments.v1.PaymentService.GetPayment:output_type -> matiapay.client.merchant.payments.v1.GetPaymentResponse
-	11, // 23: matiapay.client.merchant.payments.v1.PaymentService.ListPayments:output_type -> matiapay.client.merchant.payments.v1.ListPaymentsResponse
-	13, // 24: matiapay.client.merchant.payments.v1.PaymentService.RefundPayment:output_type -> matiapay.client.merchant.payments.v1.RefundPaymentResponse
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	5,  // 4: matiapay.client.merchant.payments.v1.SubmitPaymentEvidenceRequest.evidence:type_name -> matiapay.client.merchant.payments.v1.PaymentEvidence
+	6,  // 5: matiapay.client.merchant.payments.v1.PaymentEvidence.frames:type_name -> matiapay.client.merchant.payments.v1.Frame
+	0,  // 6: matiapay.client.merchant.payments.v1.PaymentEvidence.gesture:type_name -> matiapay.client.merchant.payments.v1.Gesture
+	17, // 7: matiapay.client.merchant.payments.v1.Frame.depth:type_name -> matiapay.common.v1.DepthMap
+	14, // 8: matiapay.client.merchant.payments.v1.SubmitPaymentEvidenceResponse.payment:type_name -> matiapay.client.merchant.payments.v1.Payment
+	14, // 9: matiapay.client.merchant.payments.v1.GetPaymentResponse.payment:type_name -> matiapay.client.merchant.payments.v1.Payment
+	14, // 10: matiapay.client.merchant.payments.v1.ListPaymentsResponse.payments:type_name -> matiapay.client.merchant.payments.v1.Payment
+	14, // 11: matiapay.client.merchant.payments.v1.RefundPaymentResponse.payment:type_name -> matiapay.client.merchant.payments.v1.Payment
+	15, // 12: matiapay.client.merchant.payments.v1.Payment.amount:type_name -> matiapay.common.v1.Money
+	18, // 13: matiapay.client.merchant.payments.v1.Payment.status:type_name -> matiapay.common.v1.PaymentStatus
+	1,  // 14: matiapay.client.merchant.payments.v1.Payment.decline_reason:type_name -> matiapay.client.merchant.payments.v1.DeclineReason
+	16, // 15: matiapay.client.merchant.payments.v1.Payment.created_at:type_name -> google.protobuf.Timestamp
+	2,  // 16: matiapay.client.merchant.payments.v1.PaymentService.StartPayment:input_type -> matiapay.client.merchant.payments.v1.StartPaymentRequest
+	4,  // 17: matiapay.client.merchant.payments.v1.PaymentService.SubmitPaymentEvidence:input_type -> matiapay.client.merchant.payments.v1.SubmitPaymentEvidenceRequest
+	8,  // 18: matiapay.client.merchant.payments.v1.PaymentService.GetPayment:input_type -> matiapay.client.merchant.payments.v1.GetPaymentRequest
+	10, // 19: matiapay.client.merchant.payments.v1.PaymentService.ListPayments:input_type -> matiapay.client.merchant.payments.v1.ListPaymentsRequest
+	12, // 20: matiapay.client.merchant.payments.v1.PaymentService.RefundPayment:input_type -> matiapay.client.merchant.payments.v1.RefundPaymentRequest
+	3,  // 21: matiapay.client.merchant.payments.v1.PaymentService.StartPayment:output_type -> matiapay.client.merchant.payments.v1.StartPaymentResponse
+	7,  // 22: matiapay.client.merchant.payments.v1.PaymentService.SubmitPaymentEvidence:output_type -> matiapay.client.merchant.payments.v1.SubmitPaymentEvidenceResponse
+	9,  // 23: matiapay.client.merchant.payments.v1.PaymentService.GetPayment:output_type -> matiapay.client.merchant.payments.v1.GetPaymentResponse
+	11, // 24: matiapay.client.merchant.payments.v1.PaymentService.ListPayments:output_type -> matiapay.client.merchant.payments.v1.ListPaymentsResponse
+	13, // 25: matiapay.client.merchant.payments.v1.PaymentService.RefundPayment:output_type -> matiapay.client.merchant.payments.v1.RefundPaymentResponse
+	21, // [21:26] is the sub-list for method output_type
+	16, // [16:21] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_matiapay_client_merchant_payments_v1_payments_proto_init() }

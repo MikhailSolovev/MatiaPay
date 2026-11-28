@@ -1,5 +1,5 @@
-// Package jcc is the client of the JCC payment gateway, the acquirer: it charges a customer's
-// stored card and refunds it. The calls: https://gateway.jcc.com.cy/developer/en/integration/api/rest.html.
+// Package jcc is the client of the JCC payment gateway, the acquirer: it stores a customer's
+// card, charges it and refunds it. The calls: https://gateway.jcc.com.cy/developer/en/integration/api/rest.html.
 package jcc
 
 import (
@@ -36,6 +36,9 @@ const (
 	returnURL = "https://matiapay.invalid/"
 	// The attribute of an order that holds the gateway's own id of it.
 	gatewayOrderID = "mdOrder"
+	// Parameters several calls of the gateway take.
+	paramOrderNumber = "orderNumber"
+	paramAmount      = "amount"
 
 	// Values of orderStatus in getOrderStatusExtended.do.
 	statusRegistered = 0
@@ -67,6 +70,14 @@ type order struct {
 		Name  string `json:"name"`
 		Value string `json:"value"`
 	} `json:"attributes"`
+	// CardAuthInfo and BindingInfo: the card the order was paid with, and the gateway's token
+	// of it when the card was stored.
+	CardAuthInfo struct {
+		MaskedPan string `json:"maskedPan"`
+	} `json:"cardAuthInfo"`
+	BindingInfo struct {
+		BindingID string `json:"bindingId"`
+	} `json:"bindingInfo"`
 }
 
 // errorCode is "0" in some answers of the gateway and 0 in others.
@@ -100,8 +111,8 @@ func (c *Client) Pay(ctx context.Context, payment domain.Order) (domain.ChargeSt
 	}
 
 	err := c.call(ctx, "register.do", url.Values{
-		"orderNumber":        {payment.Number},
-		"amount":             {strconv.FormatInt(payment.Amount.AmountMinor, 10)},
+		paramOrderNumber:     {payment.Number},
+		paramAmount:          {strconv.FormatInt(payment.Amount.AmountMinor, 10)},
 		"currency":           {currency},
 		"clientId":           {payment.CustomerID},
 		"returnUrl":          {returnURL},
@@ -197,9 +208,69 @@ func (c *Client) Refund(ctx context.Context, orderNumber string, amount domain.M
 	}
 
 	return c.call(ctx, "refund.do", url.Values{
-		"orderId": {orderID},
-		"amount":  {strconv.FormatInt(amount.AmountMinor, 10)},
+		"orderId":   {orderID},
+		paramAmount: {strconv.FormatInt(amount.AmountMinor, 10)},
 	}, nil)
+}
+
+// LinkCard registers an order that charges nothing and stores the card the customer types
+// into the gateway's own form, so the card number never passes through us. It returns the
+// gateway's id of the order, which the customer app opens that form with.
+func (c *Client) LinkCard(ctx context.Context, orderNumber, customerID string) (string, error) {
+	var registered struct {
+		OrderID string `json:"orderId"`
+	}
+
+	err := c.call(ctx, "register.do", url.Values{
+		paramOrderNumber: {orderNumber},
+		paramAmount:      {"0"},
+		"currency":       {currencies[domain.CurrencyEUR]},
+		"clientId":       {customerID},
+		"returnUrl":      {returnURL},
+		// VERIFY: the bank checks the card, with 3-D Secure, and nothing is charged.
+		// FORCE_CREATE_BINDING: the gateway stores the card for clientId.
+		"features": {"VERIFY", "FORCE_CREATE_BINDING"},
+	}, &registered)
+	if err != nil {
+		return "", err
+	}
+
+	return registered.OrderID, nil
+}
+
+// LinkedCard returns the card the gateway stored with the order of LinkCard;
+// domain.ErrCardNotFound while the customer has not finished the gateway's form, and when the
+// bank refused the card.
+func (c *Client) LinkedCard(ctx context.Context, orderNumber string) (*domain.Card, error) {
+	found, err := c.order(ctx, orderNumber)
+	if errors.Is(err, domain.ErrOrderNotFound) {
+		return nil, domain.ErrCardNotFound
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if found.BindingInfo.BindingID == "" {
+		return nil, domain.ErrCardNotFound
+	}
+
+	return &domain.Card{
+		Status:       domain.CardActive,
+		LinkOrder:    orderNumber,
+		BindingID:    found.BindingInfo.BindingID,
+		MaskedNumber: found.CardAuthInfo.MaskedPan,
+	}, nil
+}
+
+// Unlink makes the gateway forget the stored card. A card already forgotten is left as it is.
+func (c *Client) Unlink(ctx context.Context, bindingID string) error {
+	err := c.call(ctx, "unBindCard.do", url.Values{"bindingId": {bindingID}}, nil)
+	if refusal, refused := errors.AsType[*gatewayError](err); refused && refusal.Code == errorBindingInactive {
+		return nil
+	}
+
+	return err
 }
 
 func (c *errorCode) UnmarshalJSON(data []byte) error {
@@ -211,7 +282,7 @@ func (c *errorCode) UnmarshalJSON(data []byte) error {
 func (c *Client) order(ctx context.Context, orderNumber string) (*order, error) {
 	var found order
 
-	err := c.call(ctx, "getOrderStatusExtended.do", url.Values{"orderNumber": {orderNumber}}, &found)
+	err := c.call(ctx, "getOrderStatusExtended.do", url.Values{paramOrderNumber: {orderNumber}}, &found)
 	if refusal, refused := errors.AsType[*gatewayError](err); refused && refusal.Code == errorOrderNotFound {
 		return nil, domain.ErrOrderNotFound
 	}

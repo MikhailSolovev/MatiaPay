@@ -24,11 +24,10 @@ For the MVP we take the **most accurate open models, including research-only one
 | Passive liveness | **Silent-Face-Anti-Spoofing / MiniFAS** (Minivision) | Server | Apache 2.0 (confirm upstream) | Certified liveness vendor, if the acquirer requires ISO/IEC 30107-3 |
 | Gesture + face landmarks (live feedback) | **MediaPipe** Gesture Recognizer, Hand Landmarker, Face Landmarker (iOS SDK) | Merchant iPhone | Apache 2.0 SDK (check model bundle terms) | Keep |
 | Depth liveness (extra signal) | **TrueDepth front camera** depth map (`AVCaptureDepthDataOutput`) | Merchant iPhone | Apple platform API | Keep |
-| Device integrity | **App Attest** (DeviceCheck framework) | Merchant iPhone + server | Apple platform API | Keep |
 | ID document reading (enrolment) | **Apple Vision** text recognition for the MRZ / printed fields; **NFCPassportReader** for the chip of e-passports and chip IDs | Customer iPhone | Apple platform API; NFCPassportReader MIT (confirm) | Paid KYC vendor (Onfido, Veriff, Sumsub…) if the regulator or acquirer requires it |
 | Template store + 1:N search | **MongoDB `$vectorSearch`** | Atlas, or self-managed Community/Enterprise 8.2+ with `mongot` (GA June 2026) | Server/Atlas terms; `mongot` is SSPL | Keep |
 
-Why this split: the iPhone only does what needs instant on-screen feedback (gesture, face in frame) and what only the device can give (depth map, App Attest). Matching and liveness decisions run on the server, so a model swap means one server deploy, not an App Store release.
+Why this split: the iPhone only does what needs instant on-screen feedback (gesture, face in frame) and what only the device can give (the depth map). Matching and liveness decisions run on the server, so a model swap means one server deploy, not an App Store release.
 
 ### MVP device: the merchant's iPhone instead of a POS terminal
 
@@ -43,8 +42,8 @@ For the MVP the "terminal" is a MatiaPay app on the merchant's own iPhone ([deci
 | Checkout ergonomics | Merchant hands / turns the phone to the customer | Fixed, customer-facing |
 
 What changes because we no longer own the device:
-- **The server, not the phone, picks the random gesture** and sends it with a one-time nonce and a short expiry. The phone cannot pre-record an answer to a challenge it hasn't seen.
-- **Every request carries an App Attest assertion** over the nonce, proving it comes from our genuine app on a genuine Apple device. No valid assertion → decline.
+- **The server, not the phone, picks the random gesture** and sends it with a short expiry. The phone cannot pre-record an answer to a challenge it hasn't seen.
+- **App Attest is not used** ([decision 0008](../decisions/0008-no-app-attest-in-the-mvp.md)): nothing proves that a request comes from our genuine app on a genuine Apple device.
 - **Face ID cannot be used.** It only unlocks the phone for its owner (the merchant), never identifies the customer. We use the TrueDepth camera directly.
 - **Merchant fraud controls:** per-merchant daily limits, payout delay for new merchants, and alerts when one merchant has many step-ups or declines.
 - **App Store:** face and depth data may be used only for the payment, never for ads or analytics, and must be declared in the app's privacy details.
@@ -137,7 +136,6 @@ flowchart LR
     subgraph POS["Merchant iPhone app"]
         CAM[TrueDepth front camera: RGB + depth] --> MP[MediaPipe: hand + face landmarks, gesture]
         MP --> UI[Screen: amount, gesture prompt, result]
-        AA[App Attest key]
     end
     subgraph Backend["MatiaPay backend"]
         API[Payment API]
@@ -154,9 +152,8 @@ flowchart LR
     APP[Customer app]
     ACQ[JCC payment gateway]
 
-    API -- "challenge: gesture + nonce" --> UI
+    API -- "challenge: gesture" --> UI
     MP -- "face frames + depth + gesture result (TLS)" --> API
-    AA -- "assertion over nonce" --> API
     API --> DET --> LIV --> EMB --> MDB
     MDB --> DEC
     USR --> DEC
@@ -235,13 +232,13 @@ sequenceDiagram
 
     C->>T: Enter amount
     T->>API: Start payment (amount)
-    API-->>T: Challenge: random gesture (e.g. Victory) + nonce, expires in ~10 s
+    API-->>T: Challenge: random gesture (e.g. Victory), expires in ~10 s
     C->>P: Turns phone to the payer
     T->>P: Show "Pay 12.50? Show ✌️"
     P->>T: Looks at camera, shows gesture
     T->>T: MediaPipe: gesture correct, hand + face same person, within time window
-    T->>API: Face frames + depth + gesture result + nonce + App Attest assertion
-    API->>API: Verify assertion and nonce, depth check, MiniFAS liveness, detect, ArcFace embed
+    T->>API: Face frames + depth + gesture result
+    API->>API: Depth check, MiniFAS liveness, detect, ArcFace embed
     API->>DB: $vectorSearch top 2
     DB-->>API: Candidates + scores
     API->>API: Decision (score, margin, amount)
@@ -259,7 +256,7 @@ sequenceDiagram
     else Decline
         API-->>T: Not recognised, pay another way
     end
-    API->>DB: Save payment attempt record (scores, model, nonce, result)
+    API->>DB: Save payment attempt record (scores, model, result)
     API->>S3: Save evidence frames (approved / step-up only)
 ```
 
@@ -267,7 +264,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    S[Amount shown] --> R[Get challenge from server: random gesture from Thumb_Up, Victory, Open_Palm, Pointing_Up + nonce]
+    S[Amount shown] --> R[Get challenge from server: random gesture from Thumb_Up, Victory, Open_Palm, Pointing_Up]
     R --> W[Show prompt, start ~3 s window]
     W --> F{Exactly one face in frame?}
     F -- no --> X[Ask payer to step closer / alone] --> W
@@ -282,16 +279,14 @@ flowchart TD
 
 Why random, not a fixed secret gesture: a fixed gesture is seen by people in the queue and recorded by CCTV, and a video of it can be replayed. A random prompt cannot be prepared in advance, so it proves both **intent** (the payer wants to pay this amount now) and **active liveness** (a live person reacts).
 
-What it does **not** stop: a real-time deepfake injected into the camera feed can act out gestures. On the merchant's iPhone the defence is App Attest (genuine app on a genuine device), the TrueDepth depth check (an injected video has no matching depth) and merchant limits, not the gesture.
+What it does **not** stop: a real-time deepfake injected into the camera feed can act out gestures. On the merchant's iPhone the defence is the TrueDepth depth check (an injected video has no matching depth) and merchant limits, not the gesture. Without App Attest ([decision 0008](../decisions/0008-no-app-attest-in-the-mvp.md)) the depth check, too, trusts what the phone sends.
 
 ### 3.5 Decision on the backend
 
 ```mermaid
 flowchart TD
-    IN[Frames + depth + gesture result] --> AT{App Attest valid, nonce fresh and unused?}
-    AT -- no --> D[Decline]
-    AT -- yes --> L{Depth + passive liveness passed?}
-    L -- no --> D
+    IN[Frames + depth + gesture result] --> L{Depth + passive liveness passed?}
+    L -- no --> D[Decline]
     L -- yes --> M[$vectorSearch top 2]
     M --> S{Best score ≥ T_accept and margin to runner-up ≥ M_min?}
     S -- no --> B{Best score ≥ T_reject?}
@@ -312,7 +307,7 @@ Every attempt leaves a record, so a disputed payment ("that wasn't me") or a sus
 
 | What | Approved / step-up | Declined | Where |
 |---|---|---|---|
-| Decision record: amount, merchant, device, App Attest result, nonce, gesture asked/seen, liveness and depth results, top-2 user ids, scores, margin, model, outcome | ✓ | ✓ | MongoDB `payment_attempts` |
+| Decision record: amount, merchant, gesture asked/seen, liveness and depth results, top-2 user ids, scores, margin, model, outcome | ✓ | ✓ | MongoDB `payment_attempts` |
 | Best face frame + gesture frame (a few JPEGs, not video) | ✓ | ✗ | S3, prefix `evidence/`, SSE-KMS |
 
 - **No frames for declined attempts.** The person may not be our customer at all (a passer-by, a fraud victim in a replayed video) and never consented. The decision record is enough to spot fraud patterns.

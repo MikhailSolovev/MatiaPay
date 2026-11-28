@@ -8,6 +8,8 @@ const (
 	errorDuplicateOrder = "1"
 	// getOrderStatusExtended.do: the gateway knows no such order.
 	errorOrderNotFound = "6"
+	// unBindCard.do: the stored card is not active.
+	errorBindingInactive = "2"
 )
 
 // gatewayError is the gateway's own refusal: it understood the call and said no.

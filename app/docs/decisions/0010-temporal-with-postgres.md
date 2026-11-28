@@ -20,7 +20,7 @@ Option 3. Workers run inside the Go backend ([0003](0003-go-backend-orchestrator
 
 | Flow | In Temporal | Stays in the gRPC handler |
 |---|---|---|
-| Checkout | After the face decision: JCC charge, wait for `ConfirmPayment` or the 3-D Secure callback (signals), timeout to declined, order status check after a timeout, refunds | App Attest check, one-time nonce, face analysis, vector search, decision: they answer within seconds and are never retried |
+| Checkout | After the face decision: JCC charge, wait for `ConfirmPayment` or the 3-D Secure callback (signals), timeout to declined, order status check after a timeout, refunds | Face analysis, vector search, decision: they answer within seconds and are never retried |
 | Enrolment | One workflow per customer; each call is a workflow update whose validator rejects steps out of order; waits for `bindingCreated` and manual review | ID and face checks |
 | Account | `DeleteFaceData`, `RemoveCard`: deletion that must finish everywhere | — |
 | Batch | Re-embedding on a model switch | — |

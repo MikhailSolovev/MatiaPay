@@ -53,7 +53,7 @@ func (s *RefundPaymentTestSuite) TestRefundPayment() {
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			// Given a paid payment. Paying needs an enrolled customer, a device and a face, which
+			// Given a paid payment. Paying needs an enrolled customer and their face, which
 			// the evidence scenarios cover, so here the status is set in the database.
 			started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
 				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 1250, Currency: "EUR"}})

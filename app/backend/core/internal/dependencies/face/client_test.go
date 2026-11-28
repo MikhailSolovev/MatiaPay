@@ -58,7 +58,7 @@ func TestClient_Analyze(t *testing.T) {
 		{
 			name:     "no result for the frame",
 			response: &facev1.AnalyzeResponse{},
-			wantErr:  "face analyze: 0 results for one image",
+			wantErr:  "face analyze: 0 results for 1 images",
 		},
 	}
 

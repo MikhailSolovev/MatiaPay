@@ -15,10 +15,11 @@ var (
 	// ErrChargePending: the acquirer has the card payment and no final answer yet.
 	ErrChargePending = errors.New("the card payment is still in progress: ask for the payment again")
 	ErrCardNotFound  = errors.New("customer has no active card")
+	ErrCardExists    = errors.New("a card is linked already: remove it first")
 	ErrOrderNotFound = errors.New("acquirer knows no such order")
 
-	ErrChallengeUnknown    = errors.New("challenge is unknown, used or expired: start the registration again")
-	ErrAttestationRejected = errors.New("attestation rejected")
-	ErrDeviceExists        = errors.New("device is already registered")
-	ErrDeviceNotFound      = errors.New("device not found")
+	// ErrEnrolmentOrder: enrolment goes consent, ID document, selfie, card.
+	ErrEnrolmentOrder = errors.New("enrolment step out of order: the account shows what comes next")
+	// ErrIDDocumentTaken: one document is one account.
+	ErrIDDocumentTaken = errors.New("ID document belongs to another account")
 )

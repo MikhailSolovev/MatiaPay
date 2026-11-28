@@ -162,3 +162,55 @@ func (s *GetPaymentTestSuite) TestGetPayment_ChargeNeverFinished() {
 		})
 	}
 }
+
+// A payment the face alone was not enough for waits for the payer's own phone
+// (product decision 0007). The till polls it, and the poll ends the wait when the time runs out.
+func (s *GetPaymentTestSuite) TestGetPayment_WaitsForThePayer() {
+	tests := []struct {
+		name string
+		// timeLeft is how long the payer still has to answer; negative when the time ran out.
+		timeLeft   time.Duration
+		wantStatus commonv1.PaymentStatus
+		wantReason merchantpaymentsv1.DeclineReason
+	}{
+		{
+			name:       "the payer still has time to answer",
+			timeLeft:   time.Minute,
+			wantStatus: commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_CONFIRMATION,
+		},
+		{
+			name:       "the payer did not answer in time",
+			timeLeft:   -time.Second,
+			wantStatus: commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
+			wantReason: merchantpaymentsv1.DeclineReason_DECLINE_REASON_EXPIRED,
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			// Given a payment that waits for the payer's confirmation. Set straight in the
+			// database, to keep this test about the poll: the whole way there is in
+			// test/cases/customer/confirm_payment_test.go.
+			started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
+				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 6000, Currency: "EUR"}})
+			s.Require().NoError(err)
+
+			_, err = s.DB.Collection("payments").UpdateByID(s.Ctx, started.GetPayment().GetId(), bson.M{"$set": bson.M{
+				"status": "awaiting_confirmation", "customerId": bson.NewObjectID().Hex(), "confirmBy": time.Now().Add(tt.timeLeft),
+			}})
+			s.Require().NoError(err)
+
+			// When the app asks for the payment.
+			got, err := s.MerchantPaymentsGRPCClient.GetPayment(s.Ctx,
+				&merchantpaymentsv1.GetPaymentRequest{PaymentId: started.GetPayment().GetId()})
+
+			// Then it still waits, or is declined as expired; nobody asked the acquirer for anything.
+			want := proto.CloneOf(started.GetPayment())
+			want.Status = tt.wantStatus
+			want.DeclineReason = tt.wantReason
+
+			s.Require().NoError(err)
+			s.RequireProtoEQ(&merchantpaymentsv1.GetPaymentResponse{Payment: want}, got)
+		})
+	}
+}

@@ -16,8 +16,9 @@ type AppConfig struct {
 	Mongo     Mongo     `yaml:"mongo" envPrefix:"MONGO_"`
 	Face      Face      `yaml:"face" envPrefix:"FACE_"`
 	JCC       JCC       `yaml:"jcc" envPrefix:"JCC_"`
-	AppAttest AppAttest `yaml:"app_attest" envPrefix:"APP_ATTEST_"`
 	Merchant  Merchant  `yaml:"merchant" envPrefix:"MERCHANT_"`
+	Customer  Customer  `yaml:"customer" envPrefix:"CUSTOMER_"`
+	Enrolment Enrolment `yaml:"enrolment" envPrefix:"ENROLMENT_"`
 	Decision  Decision  `yaml:"decision" envPrefix:"DECISION_"`
 }
 
@@ -47,18 +48,26 @@ type JCC struct {
 	Password string `yaml:"password" env:"PASSWORD" validate:"required"`
 }
 
-type AppAttest struct {
-	// AppID is "<team id>.<bundle id>" of the merchant app.
-	AppID string `yaml:"app_id" env:"APP_ID" validate:"required"`
-	// Development accepts keys from App Attest's development environment (debug builds)
-	// and refuses production ones; false does the opposite.
-	Development bool `yaml:"development" env:"DEVELOPMENT"`
-}
-
 type Merchant struct {
 	// Tokens maps a bearer token to its merchant id, until sign-in is designed (tech 0015).
 	// In the environment: MERCHANT_TOKENS=token:merchant,token:merchant.
 	Tokens map[string]string `yaml:"tokens" env:"TOKENS" validate:"dive,keys,required,endkeys,required"`
+}
+
+type Customer struct {
+	// Tokens maps a bearer token to its customer id, a MongoDB ObjectID in hex, until sign-in
+	// is designed (tech 0018). In the environment: CUSTOMER_TOKENS=token:customer,token:customer.
+	Tokens map[string]string `yaml:"tokens" env:"TOKENS" validate:"dive,keys,required,endkeys,mongodb"`
+}
+
+type Enrolment struct {
+	// IDKeySecret keys the HMAC that stands for an ID document's number in the database
+	// (product decision 0003). Keep it in the environment, not in a file, and never change it:
+	// a new secret lets every document open a second account.
+	IDKeySecret string `yaml:"id_key_secret" env:"ID_KEY_SECRET" validate:"min=32"`
+	// MinIDMatch is T_id: the selfie is the person on the ID photo at or above it. Cosine
+	// similarity, calibrated like the thresholds of Decision.
+	MinIDMatch float32 `yaml:"min_id_match" env:"MIN_ID_MATCH" validate:"gt=0,lte=1"`
 }
 
 // Decision holds the thresholds of the payment decision. They are calibrated on our own

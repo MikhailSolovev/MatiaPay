@@ -30,8 +30,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Payments in the merchant iPhone app. Accepted only from devices registered with
-// matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+// Payments in the merchant iPhone app. Every call carries the merchant's bearer token
 // in the "authorization" metadata (sign-in is not designed yet).
 type PaymentServiceClient interface {
 	// Creates a payment and returns the random gesture the payer must show.
@@ -107,8 +106,7 @@ func (c *paymentServiceClient) RefundPayment(ctx context.Context, in *RefundPaym
 // All implementations must embed UnimplementedPaymentServiceServer
 // for forward compatibility.
 //
-// Payments in the merchant iPhone app. Accepted only from devices registered with
-// matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+// Payments in the merchant iPhone app. Every call carries the merchant's bearer token
 // in the "authorization" metadata (sign-in is not designed yet).
 type PaymentServiceServer interface {
 	// Creates a payment and returns the random gesture the payer must show.

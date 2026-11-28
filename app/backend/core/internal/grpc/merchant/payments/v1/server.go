@@ -4,11 +4,7 @@ package v1
 import (
 	"context"
 
-	"buf.build/go/protovalidate"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/domain"
@@ -44,7 +40,6 @@ func (s *Server) StartPayment(ctx context.Context, req *paymentsv1.StartPaymentR
 	return &paymentsv1.StartPaymentResponse{
 		Payment:   paymentToProto(payment),
 		Gesture:   gestureToProto[payment.Gesture],
-		Nonce:     payment.Nonce,
 		ExpiresAt: timestamppb.New(payment.ExpiresAt),
 	}, nil
 }
@@ -52,17 +47,7 @@ func (s *Server) StartPayment(ctx context.Context, req *paymentsv1.StartPaymentR
 func (s *Server) SubmitPaymentEvidence(
 	ctx context.Context, req *paymentsv1.SubmitPaymentEvidenceRequest,
 ) (*paymentsv1.SubmitPaymentEvidenceResponse, error) {
-	// The evidence travels as bytes, so the rules of its contract are checked here, not by the server.
-	var evidence paymentsv1.PaymentEvidence
-	if err := proto.Unmarshal(req.GetEvidence(), &evidence); err != nil {
-		return nil, status.Error(codes.InvalidArgument, "evidence: not a PaymentEvidence")
-	}
-
-	if err := protovalidate.Validate(&evidence); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "evidence: %s", err)
-	}
-
-	payment, err := s.payments.SubmitEvidence(ctx, auth.MerchantID(ctx), req.GetPaymentId(), evidenceFromProto(req, &evidence))
+	payment, err := s.payments.SubmitEvidence(ctx, auth.MerchantID(ctx), req.GetPaymentId(), evidenceFromProto(req.GetEvidence()))
 	if err != nil {
 		return nil, err
 	}

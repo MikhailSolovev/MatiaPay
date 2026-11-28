@@ -39,12 +39,26 @@ func NewExternalClient(lc fx.Lifecycle, cfg *config.AppConfig) (ExternalClient, 
 // Analyze finds every face in the frame, with its embedding, liveness score and,
 // when the frame has a depth map, depth score.
 func (c *Client) Analyze(ctx context.Context, frame domain.Frame) (*domain.FaceAnalysis, error) {
-	image := &facev1.Image{Data: frame.JPEG}
-	if frame.Depth != nil {
-		image.Depth = &commonv1.DepthMap{Width: frame.Depth.Width, Height: frame.Depth.Height, Data: frame.Depth.Data}
+	analyses, err := c.AnalyzeAll(ctx, []domain.Frame{frame}, true)
+	if err != nil {
+		return nil, err
 	}
 
-	response, err := c.client.Analyze(ctx, &facev1.AnalyzeRequest{Images: []*facev1.Image{image}, CheckLiveness: true})
+	return analyses[0], nil
+}
+
+// AnalyzeAll is Analyze for several frames, answered in their order. Liveness is scored only
+// when asked for: the photo on an ID document is not live.
+func (c *Client) AnalyzeAll(ctx context.Context, frames []domain.Frame, checkLiveness bool) ([]*domain.FaceAnalysis, error) {
+	images := make([]*facev1.Image, len(frames))
+	for i, frame := range frames {
+		images[i] = &facev1.Image{Data: frame.JPEG}
+		if frame.Depth != nil {
+			images[i].Depth = &commonv1.DepthMap{Width: frame.Depth.Width, Height: frame.Depth.Height, Data: frame.Depth.Data}
+		}
+	}
+
+	response, err := c.client.Analyze(ctx, &facev1.AnalyzeRequest{Images: images, CheckLiveness: checkLiveness})
 	if err != nil {
 		if domainErr, ok := grpcCodesToDomainError[status.Code(err)]; ok {
 			return nil, fmt.Errorf("%w: %s", domainErr, status.Convert(err).Message())
@@ -54,21 +68,28 @@ func (c *Client) Analyze(ctx context.Context, frame domain.Frame) (*domain.FaceA
 		return nil, fmt.Errorf("face analyze: %s: %s", status.Code(err), status.Convert(err).Message())
 	}
 
-	if len(response.GetResults()) != 1 {
-		return nil, fmt.Errorf("face analyze: %d results for one image", len(response.GetResults()))
+	if len(response.GetResults()) != len(frames) {
+		return nil, fmt.Errorf("face analyze: %d results for %d images", len(response.GetResults()), len(frames))
 	}
 
-	analysis := &domain.FaceAnalysis{
-		EmbeddingModel: response.GetEmbeddingModel(),
-		LivenessModel:  response.GetLivenessModel(),
-	}
-	for _, face := range response.GetResults()[0].GetFaces() {
-		analysis.Faces = append(analysis.Faces, domain.Face{
-			Embedding:     face.GetEmbedding(),
-			LivenessScore: face.LivenessScore,
-			DepthScore:    face.DepthScore,
-		})
+	analyses := make([]*domain.FaceAnalysis, len(frames))
+	for i, result := range response.GetResults() {
+		analyses[i] = &domain.FaceAnalysis{
+			EmbeddingModel: response.GetEmbeddingModel(),
+			LivenessModel:  response.GetLivenessModel(),
+		}
+
+		for _, face := range result.GetFaces() {
+			box := face.GetBox()
+
+			analyses[i].Faces = append(analyses[i].Faces, domain.Face{
+				Embedding:     face.GetEmbedding(),
+				LivenessScore: face.LivenessScore,
+				DepthScore:    face.DepthScore,
+				Size:          (box.GetXMax() - box.GetXMin()) * (box.GetYMax() - box.GetYMin()),
+			})
+		}
 	}
 
-	return analysis, nil
+	return analyses, nil
 }
