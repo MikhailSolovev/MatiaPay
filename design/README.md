@@ -2,7 +2,7 @@
 
 How MatiaPay looks. The *what* and *why* live in [`../product`](../product/README.md); this folder holds the screens.
 
-**[`matiapay.fig`](matiapay.fig) is the single source of truth** for both apps. Open and edit it in [OpenPencil](https://github.com/open-pencil/open-pencil) (open source, MIT). Figma opens it too.
+**[`matiapay.fig`](matiapay.fig) is the single source of truth.** Customer and merchant screens ship in **one iOS app with two modes**; a shake opens the mode chooser, s01 ([decision 0010](../product/decisions/0010-one-app-shake-to-choose-mode.md)). Open and edit it in [OpenPencil](https://github.com/open-pencil/open-pencil) (open source, MIT). Figma opens it too.
 
 ## Layout
 
@@ -15,6 +15,7 @@ design/
 │   ├── enrolment/
 │   ├── checkout/
 │   ├── customer-account/
+│   ├── app-mode/
 │   └── merchant-business/
 └── promo/
     ├── matiapay-promo.mp4  65 s product preview with voice-over and music, 1920 × 1080, 30 fps
@@ -59,8 +60,9 @@ How it is made:
 | Enrolment | Customer app, c01–c07, left to right |
 | Checkout | Two lanes: **merchant iPhone** (m01–m07) on top, **customer phone** (c08–c09) below |
 | Account & business | c10, m08–m09 |
+| App mode | s01, the mode chooser both modes share |
 
-Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = customer app, `m` = merchant app. Ids never change and are never reused (`c11`, `m10` were removed), so links keep working.
+Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = customer mode, `m` = merchant mode, `s` = shared by both. Ids never change and are never reused (`c11`, `m10` were removed), so links keep working.
 
 ## Screens
 
@@ -85,8 +87,13 @@ Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = custo
 | c10 | History, "…" menu with Remove card / Delete my face data | [customer-account/c10-history.png](exports/customer-account/c10-history.png) |
 | m08 | Transactions | [merchant-business/m08-transactions.png](exports/merchant-business/m08-transactions.png) |
 | m09 | Transaction details and refund | [merchant-business/m09-transaction-details.png](exports/merchant-business/m09-transaction-details.png) |
+| s01 | Choose mode (popup after a shake) | [app-mode/s01-choose-mode.png](exports/app-mode/s01-choose-mode.png) |
 
 ## Journeys
+
+### App mode (both modes)
+
+Shake the phone on any screen → s01 Choose mode → "Pay with my face" opens the customer screens (c), "Take payments" opens the merchant screens (m). The current mode is ticked; Cancel closes the popup. The export shows it over m01.
 
 ### Enrolment (customer app)
 
