@@ -12,10 +12,13 @@
 
 1. Keep the chip data in the contract and go on ignoring it.
 2. Remove it until we can check it.
+3. Read the chip and use its data and photo without checking the signature.
 
 ## Decision
 
-Option 2. Enrolment reads the machine-readable zone and the photo page only. `ChipData` is gone from the contract, and the chip step is not part of the customer app.
+Option 2. Enrolment reads the machine-readable zone and the photo page only. `ChipData` is gone from the contract, and the chip step is not part of the customer app or its design.
+
+Option 3 was built and taken out the same day. Unchecked, the chip is only a better scanner: it proves nothing about the document, and a forger skips it and enrols from a photo.
 
 ## Consequences
 
@@ -24,4 +27,3 @@ Option 2. Enrolment reads the machine-readable zone and the photo page only. `Ch
 - [Compliance](../compliance/biometric-privacy-and-risk.md): "account takeover at enrolment" has lost the chip check as a mitigation.
 - A regulator or the acquirer may ask for a chip check or a certified document check; decision 0003 already expects a paid KYC vendor for that.
 - To check when we come back to it: the issuing states' certificates are collected in ICAO's Public Key Directory and in national master lists, which is where the public keys would come from.
-- The design file still has the screen "ID chip (NFC)" (c04): to remove there.

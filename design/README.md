@@ -57,12 +57,12 @@ How it is made:
 | Page | What it shows |
 |---|---|
 | Cover | Title and style notes |
-| Enrolment | Customer app, c01–c07, left to right |
+| Enrolment | Customer app, c01–c07 without c04, left to right |
 | Checkout | Two lanes: **merchant iPhone** (m01–m07) on top, **customer phone** (c08–c09) below |
 | Account & business | c10, m08–m09 |
 | App mode | s01, the mode chooser both modes share |
 
-Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = customer mode, `m` = merchant mode, `s` = shared by both. Ids never change and are never reused (`c11`, `m10` were removed), so links keep working.
+Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = customer mode, `m` = merchant mode, `s` = shared by both. Ids never change and are never reused (`c04`, `c11`, `m10` were removed), so links keep working.
 
 ## Screens
 
@@ -71,7 +71,6 @@ Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = custo
 | c01 | Welcome | [enrolment/c01-welcome.png](exports/enrolment/c01-welcome.png) |
 | c02 | Consent (three separate opt-ins) | [enrolment/c02-consent.png](exports/enrolment/c02-consent.png) |
 | c03 | ID scan | [enrolment/c03-id-scan.png](exports/enrolment/c03-id-scan.png) |
-| c04 | ID chip (NFC) | [enrolment/c04-id-chip.png](exports/enrolment/c04-id-chip.png) |
 | c05 | Selfie with head-turn check | [enrolment/c05-selfie.png](exports/enrolment/c05-selfie.png) |
 | c06 | Link card (then JCC's card form) | [enrolment/c06-link-card.png](exports/enrolment/c06-link-card.png) |
 | c07 | Face pay ready | [enrolment/c07-face-pay-ready.png](exports/enrolment/c07-face-pay-ready.png) |
@@ -97,7 +96,7 @@ Shake the phone on any screen → s01 Choose mode → "Pay with my face" opens t
 
 ### Enrolment (customer app)
 
-c01 Welcome → c02 Consent → c03 ID scan → c04 ID chip → c05 Selfie → c06 Link card (then JCC's card form) → c07 Face pay ready
+c01 Welcome → c02 Consent → c03 ID scan → c05 Selfie → c06 Link card (then JCC's card form) → c07 Face pay ready
 
 ### Checkout (both apps)
 
