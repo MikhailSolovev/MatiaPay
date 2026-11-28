@@ -66,6 +66,8 @@ Read this before reusing anything. It was built for a demo and has not been chec
 
 ## Firmware (`firmware/facepay-cam/`)
 
+The full guide to the camera, how to set it up and what to improve is in [`firmware/README.md`](firmware/README.md).
+
 PlatformIO, Arduino core 2.0.17, ESP32-S3 with 8 MB flash and 8 MB PSRAM. Pins come from M5's own sources (`m5stack/AtomS3R-CAM-UserDemo` for the camera, `m5stack/M5Atomic-EchoBase` for the speaker). The GC0308 sensor has no JPEG output, so the device captures RGB565 VGA and makes the JPEG itself.
 
 ```bash
