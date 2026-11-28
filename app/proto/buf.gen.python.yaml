@@ -1,0 +1,13 @@
+# Python face service: its own contract only.
+version: v2
+clean: true
+inputs:
+  - directory: .
+    paths:
+      - matiapay/backend/face
+plugins:
+  - remote: buf.build/protocolbuffers/python:v36.2
+    out: gen/python
+    include_imports: true
+  - remote: buf.build/grpc/python:v1.85.4
+    out: gen/python

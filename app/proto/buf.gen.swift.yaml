@@ -1,0 +1,21 @@
+# iOS apps: the client contracts (matiapay/client) and what they import, never backend ones.
+# Public so the apps can use them through the MatiaPayProto package (Package.swift).
+version: v2
+clean: true
+inputs:
+  - directory: .
+    paths:
+      - matiapay/client
+plugins:
+  - remote: buf.build/apple/swift:v1.41.0
+    out: gen/swift
+    opt:
+      - Visibility=Public
+      # One Swift module holds every package, so file names must not repeat (merchant and customer both have device.proto).
+      - FileNaming=PathToUnderscores
+    include_imports: true
+  - remote: buf.build/grpc/swift-protobuf:v2.5.0
+    out: gen/swift
+    opt:
+      - Visibility=Public
+      - FileNaming=PathToUnderscores

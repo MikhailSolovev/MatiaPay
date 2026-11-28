@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package matiapay.client.customer.card.v1;
+
+// The card face payments are charged to: linking (last enrolment step, or again after
+// RemoveCard) and removing.
+// Every call carries the customer's bearer token in the "authorization" metadata
+// (sign-in is not designed yet).
+service CardService {
+  // Creates a zero-amount JCC order. The app opens the JCC card form with it, then polls
+  // matiapay.client.customer.account.v1.AccountService.GetAccount until the card shows up.
+  rpc StartCardLink(StartCardLinkRequest) returns (StartCardLinkResponse);
+  // Unlinks the card at JCC; face pay stops until a new card is linked.
+  rpc RemoveCard(RemoveCardRequest) returns (RemoveCardResponse);
+}
+
+message Card {
+  // As JCC returns it, e.g. "4111**1111".
+  string masked_number = 1;
+}
+
+message StartCardLinkRequest {}
+
+message StartCardLinkResponse {
+  // JCC orderId to open the JCC Mobile SDK card form with.
+  string jcc_order_id = 1;
+}
+
+message RemoveCardRequest {}
+
+message RemoveCardResponse {}

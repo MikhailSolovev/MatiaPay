@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package matiapay.client.customer.enrolment.v1;
+
+// Enrolment in this order: GiveConsent, SubmitIdDocument, SubmitSelfie, then
+// matiapay.client.customer.card.v1.CardService.StartCardLink.
+// A call out of order fails with FAILED_PRECONDITION.
+// Progress is in matiapay.client.customer.account.v1.AccountService.GetAccount.
+// Every call carries the customer's bearer token in the "authorization" metadata
+// (sign-in is not designed yet).
+service EnrolmentService {
+  rpc GiveConsent(GiveConsentRequest) returns (GiveConsentResponse);
+  rpc SubmitIdDocument(SubmitIdDocumentRequest) returns (SubmitIdDocumentResponse);
+  rpc SubmitSelfie(SubmitSelfieRequest) returns (SubmitSelfieResponse);
+}
+
+enum StepStatus {
+  STEP_STATUS_UNSPECIFIED = 0;
+  STEP_STATUS_NOT_STARTED = 1;
+  STEP_STATUS_ACCEPTED = 2;
+  // Possible duplicate account; a person checks it.
+  STEP_STATUS_IN_REVIEW = 3;
+  STEP_STATUS_REJECTED = 4;
+}
+
+message GiveConsentRequest {
+  // All three are required to enrol, each given separately.
+  repeated ConsentPurpose purposes = 1;
+  // Version of the consent text the customer saw.
+  string consent_text_version = 2;
+}
+
+enum ConsentPurpose {
+  CONSENT_PURPOSE_UNSPECIFIED = 0;
+  CONSENT_PURPOSE_FACE_DATA = 1;
+  CONSENT_PURPOSE_GOVERNMENT_ID = 2;
+  CONSENT_PURPOSE_ENROLMENT_PHOTO = 3;
+}
+
+message GiveConsentResponse {}
+
+message SubmitIdDocumentRequest {
+  // All MRZ lines joined by "\n", as read by Apple Vision.
+  string mrz = 1;
+  // JPEG of the photo page or front side.
+  bytes document_image = 2;
+  // Set when the document has an NFC chip.
+  ChipData chip = 3;
+}
+
+// Raw data groups from the chip, for passive authentication on the server.
+message ChipData {
+  // Document Security Object, signed by the issuing state.
+  bytes sod = 1;
+  // MRZ data.
+  bytes dg1 = 2;
+  // Face photo.
+  bytes dg2 = 3;
+}
+
+message SubmitIdDocumentResponse {
+  StepStatus status = 1;
+}
+
+message SubmitSelfieRequest {
+  // 2-3 JPEG frames from the head-turn check.
+  repeated bytes frames = 1;
+}
+
+message SubmitSelfieResponse {
+  // REJECTED means try again: no face, not live, or no match to the ID photo.
+  StepStatus status = 1;
+}

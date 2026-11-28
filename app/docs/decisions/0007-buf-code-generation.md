@@ -1,6 +1,6 @@
 # 0007: Generate gRPC code with Buf
 
-- **Status:** accepted
+- **Status:** accepted; where generated code lives is superseded by [0009](0009-generated-code-in-proto.md)
 - **Date:** 2026-11-28
 - **Deciders:** product owner
 

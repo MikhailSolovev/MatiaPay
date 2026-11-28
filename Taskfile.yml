@@ -1,0 +1,6 @@
+version: '3'
+
+includes:
+  proto:
+    taskfile: ./app/proto
+    dir: ./app/proto

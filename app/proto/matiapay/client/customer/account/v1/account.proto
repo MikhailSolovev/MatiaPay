@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package matiapay.client.customer.account.v1;
+
+import "matiapay/client/customer/card/v1/card.proto";
+import "matiapay/client/customer/enrolment/v1/enrolment.proto";
+
+// The customer's account as a whole: its state and deleting face data.
+// Every call carries the customer's bearer token in the "authorization" metadata
+// (sign-in is not designed yet).
+service AccountService {
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
+  // Deletes the face template and the enrolment photo; face pay stops.
+  rpc DeleteFaceData(DeleteFaceDataRequest) returns (DeleteFaceDataResponse);
+}
+
+message GetAccountRequest {}
+
+message GetAccountResponse {
+  Account account = 1;
+}
+
+message Account {
+  // From the ID document, e.g. "Anna K.".
+  string display_name = 1;
+  bool consent_given = 2;
+  matiapay.client.customer.enrolment.v1.StepStatus id_document = 3;
+  matiapay.client.customer.enrolment.v1.StepStatus face = 4;
+  // Set when a card is linked.
+  matiapay.client.customer.card.v1.Card card = 5;
+  // True when the ID and face are accepted and a card is linked.
+  bool face_pay_enabled = 6;
+}
+
+message DeleteFaceDataRequest {}
+
+message DeleteFaceDataResponse {}

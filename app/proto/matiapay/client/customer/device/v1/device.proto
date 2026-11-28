@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package matiapay.client.customer.device.v1;
+
+// The customer's phone: where "confirm payment" pushes go.
+// Every call carries the customer's bearer token in the "authorization" metadata
+// (sign-in is not designed yet).
+service DeviceService {
+  // APNs token for "confirm payment" pushes.
+  rpc RegisterPushToken(RegisterPushTokenRequest) returns (RegisterPushTokenResponse);
+}
+
+message RegisterPushTokenRequest {
+  string apns_token = 1;
+}
+
+message RegisterPushTokenResponse {}

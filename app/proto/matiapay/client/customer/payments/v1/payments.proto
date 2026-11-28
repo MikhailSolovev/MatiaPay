@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package matiapay.client.customer.payments.v1;
+
+import "google/protobuf/timestamp.proto";
+import "matiapay/common/v1/common.proto";
+
+// The customer's face payments: history and confirming a payment on their own phone.
+// Every call carries the customer's bearer token in the "authorization" metadata
+// (sign-in is not designed yet).
+service PaymentService {
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+  rpc ListPayments(ListPaymentsRequest) returns (ListPaymentsResponse);
+  // Answer to a payment waiting for confirmation with reason FACE_STEP_UP.
+  rpc ConfirmPayment(ConfirmPaymentRequest) returns (ConfirmPaymentResponse);
+}
+
+message GetPaymentRequest {
+  string payment_id = 1;
+}
+
+message GetPaymentResponse {
+  Payment payment = 1;
+}
+
+message ListPaymentsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListPaymentsResponse {
+  // Newest first.
+  repeated Payment payments = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message ConfirmPaymentRequest {
+  string payment_id = 1;
+  // False rejects the payment.
+  bool approve = 2;
+}
+
+message ConfirmPaymentResponse {
+  Payment payment = 1;
+}
+
+message Payment {
+  string id = 1;
+  matiapay.common.v1.Money amount = 2;
+  matiapay.common.v1.PaymentStatus status = 3;
+  string merchant_name = 4;
+  google.protobuf.Timestamp created_at = 5;
+  // Set when status is AWAITING_CONFIRMATION.
+  ConfirmationReason confirmation_reason = 6;
+  // Set when confirmation_reason is THREE_DS: open the JCC SDK with it to finish 3-D Secure.
+  string jcc_order_id = 7;
+}
+
+enum ConfirmationReason {
+  CONFIRMATION_REASON_UNSPECIFIED = 0;
+  // We ask: borderline face match or amount over the face-only limit. Answer with ConfirmPayment.
+  CONFIRMATION_REASON_FACE_STEP_UP = 1;
+  // The bank asks for 3-D Secure, completed in the JCC SDK.
+  CONFIRMATION_REASON_THREE_DS = 2;
+}

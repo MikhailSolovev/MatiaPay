@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package matiapay.client.merchant.payments.v1;
+
+import "google/protobuf/timestamp.proto";
+import "matiapay/common/v1/common.proto";
+
+// Payments in the merchant iPhone app. Accepted only from devices registered with
+// matiapay.client.merchant.device.v1.DeviceService. Every call carries the merchant's bearer token
+// in the "authorization" metadata (sign-in is not designed yet).
+service PaymentService {
+  // Creates a payment and returns the random gesture the payer must show.
+  rpc StartPayment(StartPaymentRequest) returns (StartPaymentResponse);
+  // Sends the face and gesture evidence; the backend decides paid, confirm on phone, or declined.
+  rpc SubmitPaymentEvidence(SubmitPaymentEvidenceRequest) returns (SubmitPaymentEvidenceResponse);
+  // Polled while the payer confirms on their phone.
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+  rpc ListPayments(ListPaymentsRequest) returns (ListPaymentsResponse);
+  // Full refund. Calling it again on a refunded payment returns the same payment.
+  rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
+}
+
+message StartPaymentRequest {
+  matiapay.common.v1.Money amount = 1;
+}
+
+message StartPaymentResponse {
+  Payment payment = 1;
+  Gesture gesture = 2;
+  // One-time value the evidence assertion is signed over.
+  bytes nonce = 3;
+  // Evidence submitted after this time is declined.
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message SubmitPaymentEvidenceRequest {
+  string payment_id = 1;
+  // Serialized PaymentEvidence. Sent as bytes so the server hashes exactly what the app signed.
+  bytes evidence = 2;
+  // App Attest key id of this device.
+  string key_id = 3;
+  // generateAssertion over clientDataHash = SHA-256(nonce || evidence).
+  bytes assertion = 4;
+}
+
+message PaymentEvidence {
+  // The 2-3 best frames the app picked, as JPEG; the best face frame carries the depth map.
+  repeated Frame frames = 1;
+  // Gesture the app recognised (MediaPipe), after its own checks passed.
+  Gesture gesture = 2;
+  float gesture_score = 3;
+}
+
+message Frame {
+  bytes jpeg = 1;
+  matiapay.common.v1.DepthMap depth = 2;
+}
+
+message SubmitPaymentEvidenceResponse {
+  Payment payment = 1;
+}
+
+message GetPaymentRequest {
+  string payment_id = 1;
+}
+
+message GetPaymentResponse {
+  Payment payment = 1;
+}
+
+message ListPaymentsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListPaymentsResponse {
+  // Newest first.
+  repeated Payment payments = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message RefundPaymentRequest {
+  string payment_id = 1;
+}
+
+message RefundPaymentResponse {
+  Payment payment = 1;
+}
+
+message Payment {
+  // Shown to people, e.g. "MP-7Q4K-2291".
+  string id = 1;
+  matiapay.common.v1.Money amount = 2;
+  matiapay.common.v1.PaymentStatus status = 3;
+  // Set when status is DECLINED.
+  DeclineReason decline_reason = 4;
+  // First name and initial, e.g. "Anna K.". Set once the face matched.
+  string customer_display_name = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+// The gestures MediaPipe's gesture recognizer knows.
+enum Gesture {
+  GESTURE_UNSPECIFIED = 0;
+  GESTURE_THUMB_UP = 1;
+  GESTURE_VICTORY = 2;
+  GESTURE_OPEN_PALM = 3;
+  GESTURE_POINTING_UP = 4;
+}
+
+// Deliberately coarse: the merchant's phone is not ours, so it never learns which face check failed.
+enum DeclineReason {
+  DECLINE_REASON_UNSPECIFIED = 0;
+  // Face, liveness, depth, gesture or device check failed.
+  DECLINE_REASON_NOT_RECOGNISED = 1;
+  // Evidence arrived after expires_at.
+  DECLINE_REASON_EXPIRED = 2;
+  // The payer rejected the payment on their phone.
+  DECLINE_REASON_REJECTED_BY_PAYER = 3;
+  // The bank or JCC declined the card payment.
+  DECLINE_REASON_CARD_DECLINED = 4;
+}

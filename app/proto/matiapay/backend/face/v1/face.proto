@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package matiapay.backend.face.v1;
+
+import "matiapay/common/v1/common.proto";
+
+// Internal: called only by the backend. Runs the face models and makes no decision.
+service FaceService {
+  // Detects every face in each image and returns its embedding, plus liveness and depth scores when asked for.
+  rpc Analyze(AnalyzeRequest) returns (AnalyzeResponse);
+}
+
+message AnalyzeRequest {
+  repeated Image images = 1;
+  // Run passive liveness (MiniFAS). Off for ID photos and the re-embed job: a printed photo is not live.
+  bool check_liveness = 2;
+}
+
+message Image {
+  // JPEG or PNG.
+  bytes data = 1;
+  // When set, the response carries depth_score for each face.
+  matiapay.common.v1.DepthMap depth = 2;
+}
+
+message AnalyzeResponse {
+  // One result per request image, in the same order.
+  repeated ImageResult results = 1;
+  // Stored with every template; templates from different models are not comparable.
+  string embedding_model = 2;
+  // Set when check_liveness was on; kept in the payment attempt record.
+  string liveness_model = 3;
+}
+
+message ImageResult {
+  // Empty when no face was found.
+  repeated Face faces = 1;
+}
+
+message Face {
+  BoundingBox box = 1;
+  float detection_score = 2;
+  // 512 floats, L2-normalised: the dot product of two embeddings is their cosine similarity.
+  repeated float embedding = 3;
+  // Probability the face is real, 0..1. Set when check_liveness was on.
+  optional float liveness_score = 4;
+  // How three-dimensional the face region is, 0..1. Set when the image had a depth map.
+  optional float depth_score = 5;
+}
+
+// Pixels in the original image.
+message BoundingBox {
+  float x_min = 1;
+  float y_min = 2;
+  float x_max = 3;
+  float y_max = 4;
+}

@@ -1,0 +1,25 @@
+version: '3'
+
+tasks:
+  gen:
+    desc: Generate Go, Swift and Python code from the contracts
+    cmds:
+      - buf generate --template buf.gen.go.yaml
+      - buf generate --template buf.gen.swift.yaml
+      - buf generate --template buf.gen.python.yaml
+
+  lint:
+    desc: Lint the contracts and check their formatting
+    cmds:
+      - buf lint
+      - buf format --diff --exit-code
+
+  fmt:
+    desc: Format the contracts in place
+    cmds:
+      - buf format -w
+
+  breaking:
+    desc: Fail on changes that break clients built from main
+    cmds:
+      - buf breaking --against '../../.git#branch=main,subdir=app/proto'

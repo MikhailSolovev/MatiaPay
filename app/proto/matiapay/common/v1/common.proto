@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package matiapay.common.v1;
+
+// Money in minor units: amount_minor 1250 with currency "EUR" is €12.50.
+message Money {
+  int64 amount_minor = 1;
+  // ISO 4217 code, e.g. "EUR".
+  string currency = 2;
+}
+
+// TrueDepth depth map for one camera frame, covering the same field of view as the image.
+message DepthMap {
+  uint32 width = 1;
+  uint32 height = 2;
+  // width * height float16 values, little-endian, row-major, depth in metres.
+  bytes data = 3;
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  // Challenge issued, waiting for the face and gesture evidence.
+  PAYMENT_STATUS_AWAITING_EVIDENCE = 1;
+  // Waiting for the payer to confirm on their own phone (step-up or 3-D Secure).
+  PAYMENT_STATUS_AWAITING_CONFIRMATION = 2;
+  PAYMENT_STATUS_PAID = 3;
+  PAYMENT_STATUS_DECLINED = 4;
+  PAYMENT_STATUS_REFUNDED = 5;
+}
