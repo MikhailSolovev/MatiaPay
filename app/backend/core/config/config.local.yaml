@@ -9,6 +9,10 @@ mongo:
 face:
   addr: 127.0.0.1:50051
 
+jcc:
+  # The sandbox. JCC_USERNAME and JCC_PASSWORD come from the environment: `task` reads them from .env.
+  url: https://gateway-test.jcc.com.cy/payment/rest
+
 app_attest:
   # Placeholder: put the merchant app's "<team id>.<bundle id>" here once the app exists.
   app_id: TEAMID0000.com.matiapay.merchant

@@ -15,6 +15,7 @@ type AppConfig struct {
 	GRPC      GRPC      `yaml:"grpc" envPrefix:"GRPC_"`
 	Mongo     Mongo     `yaml:"mongo" envPrefix:"MONGO_"`
 	Face      Face      `yaml:"face" envPrefix:"FACE_"`
+	JCC       JCC       `yaml:"jcc" envPrefix:"JCC_"`
 	AppAttest AppAttest `yaml:"app_attest" envPrefix:"APP_ATTEST_"`
 	Merchant  Merchant  `yaml:"merchant" envPrefix:"MERCHANT_"`
 	Decision  Decision  `yaml:"decision" envPrefix:"DECISION_"`
@@ -34,6 +35,16 @@ type Mongo struct {
 type Face struct {
 	// Addr is the host:port of the face service.
 	Addr string `yaml:"addr" env:"ADDR" validate:"required"`
+}
+
+// JCC is the acquirer: the gateway that charges and refunds the customers' cards.
+type JCC struct {
+	// URL is the base of the REST API, e.g. https://gateway-test.jcc.com.cy/payment/rest.
+	URL string `yaml:"url" env:"URL" validate:"required,url"`
+	// Username and Password are the API account, the one with the -api postfix.
+	// Keep the password in the environment, not in a file.
+	Username string `yaml:"username" env:"USERNAME" validate:"required"`
+	Password string `yaml:"password" env:"PASSWORD" validate:"required"`
 }
 
 type AppAttest struct {

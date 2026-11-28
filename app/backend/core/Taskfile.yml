@@ -2,7 +2,9 @@ version: '3'
 
 tasks:
   run:
-    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080); needs MONGO_URI in the environment
+    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080); MONGO_URI, JCC_USERNAME and JCC_PASSWORD come from the environment or .env
+    # Local secrets, git-ignored.
+    dotenv: ['.env']
     env:
       CONFIG_PATH: config/config.local.yaml
     cmds:
@@ -19,6 +21,14 @@ tasks:
     deps: [mongo]
     cmds:
       - go test ./...
+
+  sandbox:
+    desc: Check the JCC client against JCC's test gateway (JCC_URL, JCC_USERNAME and JCC_PASSWORD from the environment or .env)
+    dotenv: ['.env']
+    env:
+      JCC_SANDBOX: 1
+    cmds:
+      - go test -count=1 -run TestSandbox -v ./internal/dependencies/jcc/
 
   mocks:
     desc: Regenerate the mocks of the outer dependencies with mockery (.mockery.yml)

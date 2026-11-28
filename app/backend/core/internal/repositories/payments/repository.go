@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -19,6 +20,7 @@ const (
 	fieldID         = "_id"
 	fieldMerchantID = "merchantId"
 	fieldCreatedAt  = "createdAt"
+	fieldStatus     = "status"
 )
 
 type Repository struct {
@@ -71,18 +73,35 @@ func (r *Repository) Get(ctx context.Context, merchantID, id string) (*domain.Pa
 	return &payment, nil
 }
 
-// Decline declines a payment that still waits for evidence and leaves any other as it is:
-// of two decisions made at the same time, the first one stays.
-func (r *Repository) Decline(ctx context.Context, id string, reason domain.DeclineReason) error {
-	_, err := r.collection.UpdateOne(ctx,
-		bson.M{fieldID: id, "status": domain.PaymentStatusAwaitingEvidence},
-		bson.M{"$set": bson.M{"status": domain.PaymentStatusDeclined, "declineReason": reason}},
-	)
+// Move takes a payment from one status to another, with the reason when it is declined, and
+// leaves it as it is when it is not in the first status: of two decisions made at the same
+// time, the first one stays.
+func (r *Repository) Move(ctx context.Context, id string, from, to domain.PaymentStatus, reason domain.DeclineReason) error {
+	set := bson.M{fieldStatus: to}
+	if reason != "" {
+		set["declineReason"] = reason
+	}
+
+	_, err := r.collection.UpdateOne(ctx, bson.M{fieldID: id, fieldStatus: from}, bson.M{"$set": set})
 	if err != nil {
-		return fmt.Errorf("decline payment: %w", err)
+		return fmt.Errorf("move payment to %s: %w", to, err)
 	}
 
 	return nil
+}
+
+// StartCharge marks a payment that waits for evidence as being charged to the customer, and
+// reports false when it cannot: the payment is decided, or a call that came first charges it.
+func (r *Repository) StartCharge(ctx context.Context, id, customerID string, at time.Time) (bool, error) {
+	result, err := r.collection.UpdateOne(ctx,
+		bson.M{fieldID: id, fieldStatus: domain.PaymentStatusAwaitingEvidence, "customerId": bson.M{"$exists": false}},
+		bson.M{"$set": bson.M{"customerId": customerID, "chargeStartedAt": at}},
+	)
+	if err != nil {
+		return false, fmt.Errorf("start charge of payment: %w", err)
+	}
+
+	return result.MatchedCount == 1, nil
 }
 
 // List returns up to limit payments of the merchant, newest first, starting right after

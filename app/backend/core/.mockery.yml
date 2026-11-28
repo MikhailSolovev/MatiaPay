@@ -11,3 +11,6 @@ packages:
   github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/face:
     interfaces:
       ExternalClient:
+  github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/jcc:
+    interfaces:
+      ExternalClient:

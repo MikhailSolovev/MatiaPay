@@ -23,6 +23,8 @@ import (
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/config"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/face"
 	facemocks "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/face/mocks"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/jcc"
+	jccmocks "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/jcc/mocks"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/appattest/appattesttest"
 	merchantdevicev1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/merchant/device/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/client/merchant/payments/v1"
@@ -43,6 +45,11 @@ const (
 	MerchantID    = "merchant-1"
 	// OtherMerchantToken is the bearer token of another merchant.
 	OtherMerchantToken = "other-merchant-token"
+
+	// JCCURL, JCCUsername and JCCPassword are what the service calls the acquirer with.
+	JCCURL      = "https://jcc.test/payment/rest"
+	JCCUsername = "matiapay-api"
+	JCCPassword = "api-password"
 )
 
 type Suite struct {
@@ -52,6 +59,8 @@ type Suite struct {
 	// a layer of our own code. A call that was not expected fails the test, and so does an
 	// expected one that never came.
 	FaceExternalClient *facemocks.MockExternalClient
+	// JCCExternalClient is the HTTP client the JCC gateway is called with.
+	JCCExternalClient *jccmocks.MockExternalClient
 
 	// Apple stands for Apple's App Attest: it issues the keys of the iPhones in a test, and the
 	// service trusts its root CA instead of Apple's. The check of those keys is the real one.
@@ -79,6 +88,7 @@ func (s *Suite) BeforeTest(_, _ string) {
 
 	s.Apple = appattesttest.NewApple()
 	s.FaceExternalClient = facemocks.NewMockExternalClient(s.T())
+	s.JCCExternalClient = jccmocks.NewMockExternalClient(s.T())
 
 	var server *appgrpc.App
 
@@ -90,6 +100,7 @@ func (s *Suite) BeforeTest(_, _ string) {
 			func() *slog.Logger { return slog.New(slog.DiscardHandler) },
 			func() *x509.CertPool { return s.Apple.Roots() },
 			func() face.ExternalClient { return s.FaceExternalClient },
+			func() jcc.ExternalClient { return s.JCCExternalClient },
 		),
 		fx.Populate(&server, &s.DB),
 	)
@@ -146,6 +157,7 @@ func (s *Suite) fillConfig() {
 		GRPC:      config.GRPC{Addr: "127.0.0.1:0"},
 		Mongo:     config.Mongo{URI: mongoURI, Database: "test_" + hex.EncodeToString(database)},
 		Face:      config.Face{Addr: "127.0.0.1:1"},
+		JCC:       config.JCC{URL: JCCURL, Username: JCCUsername, Password: JCCPassword},
 		AppAttest: config.AppAttest{AppID: AppID, Development: true},
 		Merchant:  config.Merchant{Tokens: map[string]string{MerchantToken: MerchantID, OtherMerchantToken: "merchant-2"}},
 		Decision: config.Decision{

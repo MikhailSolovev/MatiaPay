@@ -1,1 +1,3 @@
 .DS_Store
+# Local secrets: the JCC sandbox login, the Atlas connection string.
+.env

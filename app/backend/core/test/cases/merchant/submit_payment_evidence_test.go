@@ -2,7 +2,12 @@ package merchant
 
 import (
 	"crypto/sha256"
+	"io"
+	"net/http"
+	"net/url"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -277,7 +282,8 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_Declined() {
 	}
 }
 
-// With an enrolled customer the search runs on a real vector index.
+// With an enrolled customer the search runs on a real vector index, and a sure match goes to
+// the acquirer.
 func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCustomer() {
 	annaFace := make([]float32, embeddingSize)
 	annaFace[0] = 1
@@ -288,9 +294,15 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 	liveness, depth := float32(0.9), float32(0.8)
 
 	tests := []struct {
-		name      string
-		payerFace []float32
-		wantCode  codes.Code
+		name        string
+		payerFace   []float32
+		amountMinor int64
+		// cardLinked: Anna linked a card, so the acquirer has a binding for her.
+		cardLinked bool
+		// The acquirer's answer to each call; "" when the call must not be made.
+		registerAnswer string
+		chargeAnswer   string
+		statusAnswer   string
 		// The payment after the call.
 		wantStatus commonv1.PaymentStatus
 		wantReason merchantpaymentsv1.DeclineReason
@@ -300,18 +312,67 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 		wantCheck   domain.Check
 	}{
 		{
-			name:      "the payer is Anna: charging her card is not built yet",
-			payerFace: annaFace,
-			wantCode:  codes.Unimplemented,
-			// Nothing was charged, so the payment still waits.
-			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_EVIDENCE,
+			name:           "Anna pays with her face",
+			payerFace:      annaFace,
+			amountMinor:    1250,
+			cardLinked:     true,
+			registerAnswer: `{"orderId":"order-1","formUrl":"https://jcc.test/payment/form?mdOrder=order-1"}`,
+			chargeAnswer:   `{"redirect":"https://jcc.test/payment/finish?orderId=order-1","info":"Your order is proceeded","errorCode":0}`,
+			statusAnswer:   `{"errorCode":"0","errorMessage":"Success","orderStatus":2,"actionCode":0}`,
+			wantStatus:     commonv1.PaymentStatus_PAYMENT_STATUS_PAID,
+			wantScore:      1,
+			wantOutcome:    domain.OutcomeApprove,
+		},
+		{
+			name:           "the bank declines Anna's card",
+			payerFace:      annaFace,
+			amountMinor:    1250,
+			cardLinked:     true,
+			registerAnswer: `{"orderId":"order-1"}`,
+			chargeAnswer:   `{"info":"Operation declined","errorCode":0}`,
+			statusAnswer:   `{"errorCode":"0","orderStatus":6,"actionCode":116,"actionCodeDescription":"Not enough money"}`,
+			wantStatus:     commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
+			wantReason:     merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
+			wantScore:      1,
+			wantOutcome:    domain.OutcomeApprove,
+		},
+		{
+			name:           "the bank asks Anna for 3-D Secure, which needs her own phone",
+			payerFace:      annaFace,
+			amountMinor:    1250,
+			cardLinked:     true,
+			registerAnswer: `{"orderId":"order-1"}`,
+			chargeAnswer:   `{"errorCode":0,"acsUrl":"https://acs.test/start","paReq":"eJxV","termUrl":"https://jcc.test/finish3ds"}`,
+			wantStatus:     commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
+			wantReason:     merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
+			wantScore:      1,
+			wantOutcome:    domain.OutcomeApprove,
+		},
+		{
+			name:        "Anna has no card linked",
+			payerFace:   annaFace,
+			amountMinor: 1250,
+			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
+			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
 			wantScore:   1,
 			wantOutcome: domain.OutcomeApprove,
+			wantCheck:   domain.CheckCard,
+		},
+		{
+			name:        "an amount over the face-only limit needs Anna's confirmation on her own phone",
+			payerFace:   annaFace,
+			amountMinor: 5001,
+			cardLinked:  true,
+			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
+			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_NOT_RECOGNISED,
+			wantScore:   1,
+			wantOutcome: domain.OutcomeStepUp,
 		},
 		{
 			name:        "the payer looks like nobody enrolled",
 			payerFace:   strangerFace,
-			wantCode:    codes.OK,
+			amountMinor: 1250,
+			cardLinked:  true,
 			wantStatus:  commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
 			wantReason:  merchantpaymentsv1.DeclineReason_DECLINE_REASON_NOT_RECOGNISED,
 			wantScore:   0,
@@ -351,7 +412,16 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
-			// Given a merchant with an iPhone registered with App Attest.
+			// Given Anna's card, linked at the acquirer or not, as card linking will leave it.
+			_, err := s.DB.Collection("cards").DeleteMany(s.Ctx, bson.M{"userId": anna})
+			s.Require().NoError(err)
+
+			if tt.cardLinked {
+				_, err = s.DB.Collection("cards").InsertOne(s.Ctx, bson.M{"userId": anna, "bindingId": "binding-anna", "status": "active"})
+				s.Require().NoError(err)
+			}
+
+			// And a merchant with an iPhone registered with App Attest.
 			device := s.Apple.NewDevice(base.AppID)
 
 			registration, err := s.MerchantDeviceGRPCClient.StartDeviceRegistration(s.Ctx, &merchantdevicev1.StartDeviceRegistrationRequest{})
@@ -364,9 +434,9 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			})
 			s.Require().NoError(err)
 
-			// And a payment of €12.50 that waits for the payer.
+			// And a payment that waits for the payer.
 			started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
-				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 1250, Currency: "EUR"}})
+				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: tt.amountMinor, Currency: "EUR"}})
 			s.Require().NoError(err)
 
 			// And a payer who shows the asked gesture; the app picks the best face frame, with its depth map.
@@ -398,18 +468,68 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 					LivenessModel:  livenessModel,
 				}, nil).Once()
 
+			// And an acquirer that gets exactly these calls, in JCC's own format: register the
+			// order under the payment's id, charge Anna's stored card, read the order's status.
+			if tt.registerAnswer != "" {
+				s.JCCExternalClient.EXPECT().
+					Do(mock.MatchedBy(func(request *http.Request) bool {
+						body, _ := request.GetBody()
+						form, _ := io.ReadAll(body)
+
+						return request.URL.String() == base.JCCURL+"/register.do" && string(form) == url.Values{
+							"userName": {base.JCCUsername}, "password": {base.JCCPassword},
+							"orderNumber": {started.GetPayment().GetId()}, "amount": {strconv.FormatInt(tt.amountMinor, 10)}, "currency": {"978"},
+							"clientId": {anna.Hex()}, "returnUrl": {"https://matiapay.invalid/"}, "sessionTimeoutSecs": {"60"},
+						}.Encode()
+					})).
+					Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tt.registerAnswer))}, nil).Once()
+			}
+
+			if tt.chargeAnswer != "" {
+				s.JCCExternalClient.EXPECT().
+					Do(mock.MatchedBy(func(request *http.Request) bool {
+						body, _ := request.GetBody()
+						form, _ := io.ReadAll(body)
+
+						return request.URL.String() == base.JCCURL+"/paymentOrderBinding.do" && string(form) == url.Values{
+							"userName": {base.JCCUsername}, "password": {base.JCCPassword},
+							"mdOrder": {"order-1"}, "bindingId": {"binding-anna"}, "tii": {"F"},
+						}.Encode()
+					})).
+					Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tt.chargeAnswer))}, nil).Once()
+			}
+
+			if tt.statusAnswer != "" {
+				s.JCCExternalClient.EXPECT().
+					Do(mock.MatchedBy(func(request *http.Request) bool {
+						body, _ := request.GetBody()
+						form, _ := io.ReadAll(body)
+
+						return request.URL.String() == base.JCCURL+"/getOrderStatusExtended.do" && string(form) == url.Values{
+							"userName": {base.JCCUsername}, "password": {base.JCCPassword},
+							"orderNumber": {started.GetPayment().GetId()},
+						}.Encode()
+					})).
+					Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tt.statusAnswer))}, nil).Once()
+			}
+
 			clientDataHash := sha256.Sum256(append(slices.Clone(started.GetNonce()), evidenceBytes...))
 
 			// When the app signs SHA-256(nonce || evidence) with the device's key and sends the evidence.
-			_, err = s.MerchantPaymentsGRPCClient.SubmitPaymentEvidence(s.Ctx, &merchantpaymentsv1.SubmitPaymentEvidenceRequest{
+			got, err := s.MerchantPaymentsGRPCClient.SubmitPaymentEvidence(s.Ctx, &merchantpaymentsv1.SubmitPaymentEvidenceRequest{
 				PaymentId: started.GetPayment().GetId(),
 				Evidence:  evidenceBytes,
 				KeyId:     device.KeyID,
 				Assertion: device.Assert(clientDataHash[:]),
 			})
 
-			// Then the answer depends on who the payer is.
-			s.Require().Equal(tt.wantCode, status.Code(err), err)
+			// Then the merchant sees the payment paid, or declined with a reason that tells only "the face" or "the card".
+			want := proto.CloneOf(started.GetPayment())
+			want.Status = tt.wantStatus
+			want.DeclineReason = tt.wantReason
+
+			s.Require().NoError(err)
+			s.RequireProtoEQ(&merchantpaymentsv1.SubmitPaymentEvidenceResponse{Payment: want}, got)
 
 			// And the decision record says how close the payer's face is to Anna's, and what was decided.
 			var attempt domain.Attempt
@@ -424,7 +544,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 				PaymentID:      started.GetPayment().GetId(),
 				MerchantID:     base.MerchantID,
 				KeyID:          device.KeyID,
-				Amount:         domain.Money{AmountMinor: 1250, Currency: "EUR"},
+				Amount:         domain.Money{AmountMinor: tt.amountMinor, Currency: "EUR"},
 				GestureAsked:   gestureNames[started.GetGesture()],
 				GestureSeen:    gestureNames[started.GetGesture()],
 				GestureScore:   0.9,
@@ -437,15 +557,77 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 				FailedCheck:    tt.wantCheck,
 			}, attempt)
 
-			// And the merchant sees the payment in the state the decision left it.
-			want := proto.CloneOf(started.GetPayment())
-			want.Status = tt.wantStatus
-			want.DeclineReason = tt.wantReason
-
-			got, err := s.MerchantPaymentsGRPCClient.GetPayment(s.Ctx,
+			// And the payment stays that way when the merchant asks for it later.
+			later, err := s.MerchantPaymentsGRPCClient.GetPayment(s.Ctx,
 				&merchantpaymentsv1.GetPaymentRequest{PaymentId: started.GetPayment().GetId()})
 			s.Require().NoError(err)
-			s.RequireProtoEQ(&merchantpaymentsv1.GetPaymentResponse{Payment: want}, got)
+			s.RequireProtoEQ(&merchantpaymentsv1.GetPaymentResponse{Payment: want}, later)
+		})
+	}
+}
+
+// A call that started a charge may never learn how it went: a timeout, a crash. The payment is
+// then settled by asking the acquirer, never by looking at evidence again.
+func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_ChargeStartedBefore() {
+	evidence, err := proto.Marshal(&merchantpaymentsv1.PaymentEvidence{
+		Frames:  []*merchantpaymentsv1.Frame{{Jpeg: []byte("best face frame")}, {Jpeg: []byte("gesture frame")}},
+		Gesture: merchantpaymentsv1.Gesture_GESTURE_VICTORY,
+	})
+	s.Require().NoError(err)
+
+	tests := []struct {
+		name         string
+		statusAnswer string
+		wantCode     codes.Code
+		// The stored payment after the call.
+		wantStatus domain.PaymentStatus
+	}{
+		{
+			name:         "the card was charged",
+			statusAnswer: `{"errorCode":"0","orderStatus":2,"actionCode":0}`,
+			wantCode:     codes.OK,
+			wantStatus:   domain.PaymentStatusPaid,
+		},
+		{
+			name:         "the acquirer has no answer yet",
+			statusAnswer: `{"errorCode":"0","orderStatus":7}`,
+			wantCode:     codes.Unavailable,
+			wantStatus:   domain.PaymentStatusAwaitingEvidence,
+		},
+	}
+
+	for _, tt := range tests {
+		s.Run(tt.name, func() {
+			// Given a payment whose charge was started long after its evidence expired.
+			started, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx,
+				&merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 1250, Currency: "EUR"}})
+			s.Require().NoError(err)
+
+			_, err = s.DB.Collection("payments").UpdateByID(s.Ctx, started.GetPayment().GetId(), bson.M{"$set": bson.M{
+				"customerId": bson.NewObjectID().Hex(), "chargeStartedAt": time.Now(), "expiresAt": time.Now().Add(-time.Hour),
+			}})
+			s.Require().NoError(err)
+
+			// And an acquirer that is asked about the order, and nothing else.
+			s.JCCExternalClient.EXPECT().
+				Do(mock.MatchedBy(func(request *http.Request) bool {
+					return request.URL.String() == base.JCCURL+"/getOrderStatusExtended.do"
+				})).
+				Return(&http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tt.statusAnswer))}, nil).Once()
+
+			// When the app sends evidence for the payment again.
+			_, err = s.MerchantPaymentsGRPCClient.SubmitPaymentEvidence(s.Ctx, &merchantpaymentsv1.SubmitPaymentEvidenceRequest{
+				PaymentId: started.GetPayment().GetId(), Evidence: evidence, KeyId: "key", Assertion: []byte{1},
+			})
+
+			// Then the payment ends where the acquirer says, not declined as expired.
+			s.Require().Equal(tt.wantCode, status.Code(err), err)
+
+			var payment domain.Payment
+
+			err = s.DB.Collection("payments").FindOne(s.Ctx, bson.M{"_id": started.GetPayment().GetId()}).Decode(&payment)
+			s.Require().NoError(err)
+			s.Require().Equal(tt.wantStatus, payment.Status)
 		})
 	}
 }

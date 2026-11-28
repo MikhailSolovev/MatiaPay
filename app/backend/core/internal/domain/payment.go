@@ -30,6 +30,9 @@ const (
 	GesturePointingUp Gesture = "pointing_up"
 )
 
+// CurrencyEUR is the only currency the acquirer settles in.
+const CurrencyEUR = "EUR"
+
 // Money in minor units: AmountMinor 1250 with Currency "EUR" is €12.50.
 type Money struct {
 	AmountMinor int64  `bson:"amountMinor"`
@@ -50,7 +53,34 @@ type Payment struct {
 	// ExpiresAt: evidence that arrives later is declined.
 	ExpiresAt time.Time `bson:"expiresAt"`
 	CreatedAt time.Time `bson:"createdAt"`
+	// CustomerID is the recognised customer whose card is charged. It is set, with
+	// ChargeStartedAt, right before the acquirer is called: from then on only the acquirer
+	// knows whether money moved, and no later call may decide the payment by itself.
+	CustomerID      string    `bson:"customerId,omitempty"`
+	ChargeStartedAt time.Time `bson:"chargeStartedAt,omitempty"`
 }
+
+// Order is a card payment at the acquirer.
+type Order struct {
+	// Number is our payment id. The acquirer takes one order per number, so a payment is never charged twice.
+	Number string
+	Amount Money
+	// CustomerID and BindingID name the customer and their stored card at the acquirer.
+	CustomerID string
+	BindingID  string
+}
+
+// ChargeState is what the acquirer says about an order.
+type ChargeState string
+
+const (
+	ChargePaid     ChargeState = "paid"
+	ChargeDeclined ChargeState = "declined"
+	// ChargeNeedsConfirmation: the bank asks the payer for 3-D Secure.
+	ChargeNeedsConfirmation ChargeState = "needs_confirmation"
+	// ChargePending: the acquirer has the order and no final answer yet.
+	ChargePending ChargeState = "pending"
+)
 
 // Evidence is what the merchant app sends to prove the payer is there and agrees.
 type Evidence struct {
@@ -117,6 +147,8 @@ const (
 	CheckLiveness Check = "liveness"
 	CheckDepth    Check = "depth"
 	CheckMatch    Check = "match"
+	// CheckCard: the recognised customer has no card to charge.
+	CheckCard Check = "card"
 )
 
 // Attempt is the record of one payment decision, kept for disputes and fraud review
@@ -135,7 +167,7 @@ type Attempt struct {
 	EmbeddingModel string      `bson:"embeddingModel,omitempty"`
 	LivenessModel  string      `bson:"livenessModel,omitempty"`
 	Outcome        Outcome     `bson:"outcome"`
-	// FailedCheck is set when Outcome is decline.
+	// FailedCheck is the check that stopped the payment; empty when none did.
 	FailedCheck Check     `bson:"failedCheck,omitempty"`
 	CreatedAt   time.Time `bson:"createdAt"`
 }

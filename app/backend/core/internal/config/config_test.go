@@ -20,6 +20,10 @@ mongo:
   database: matiapay
 face:
   addr: 127.0.0.1:50051
+jcc:
+  url: https://gateway-test.jcc.com.cy/payment/rest
+  username: file-api
+  password: file-password
 app_attest:
   app_id: TEAMID0000.com.matiapay.merchant
   development: true
@@ -40,6 +44,7 @@ decision:
 			GRPC:      config.GRPC{Addr: "127.0.0.1:8080"},
 			Mongo:     config.Mongo{URI: "mongodb://127.0.0.1:27017", Database: "matiapay"},
 			Face:      config.Face{Addr: "127.0.0.1:50051"},
+			JCC:       config.JCC{URL: "https://gateway-test.jcc.com.cy/payment/rest", Username: "file-api", Password: "file-password"},
 			AppAttest: config.AppAttest{AppID: "TEAMID0000.com.matiapay.merchant", Development: true},
 			Merchant:  config.Merchant{Tokens: map[string]string{"file-token": "merchant-file"}},
 			Decision: config.Decision{
@@ -54,6 +59,9 @@ decision:
 		"MONGO_URI":                      "mongodb://mongo.internal:27017",
 		"MONGO_DATABASE":                 "matiapay",
 		"FACE_ADDR":                      "face.internal:50051",
+		"JCC_URL":                        "https://gateway.jcc.com.cy/payment/rest",
+		"JCC_USERNAME":                   "env-api",
+		"JCC_PASSWORD":                   "env-password",
 		"APP_ATTEST_APP_ID":              "TEAMID0000.com.matiapay.merchant",
 		"MERCHANT_TOKENS":                "env-token:merchant-env,second-token:merchant-second",
 		"DECISION_MIN_LIVENESS":          "0.7",
@@ -93,6 +101,7 @@ decision:
 				GRPC:      config.GRPC{Addr: "[::]:8080"},
 				Mongo:     config.Mongo{URI: "mongodb://mongo.internal:27017", Database: "matiapay"},
 				Face:      config.Face{Addr: "face.internal:50051"},
+				JCC:       config.JCC{URL: "https://gateway.jcc.com.cy/payment/rest", Username: "env-api", Password: "env-password"},
 				AppAttest: config.AppAttest{AppID: "TEAMID0000.com.matiapay.merchant"},
 				Merchant: config.Merchant{Tokens: map[string]string{
 					"env-token": "merchant-env", "second-token": "merchant-second",

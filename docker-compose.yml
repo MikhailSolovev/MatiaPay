@@ -11,6 +11,9 @@ services:
       FACE_ADDR: face:50051
       # The Atlas connection string, from your shell or a .env file next to this one (tech 0005).
       MONGO_URI: ${MONGO_URI:-}
+      # The login of the JCC sandbox API account, from the same place.
+      JCC_USERNAME: ${JCC_USERNAME:-}
+      JCC_PASSWORD: ${JCC_PASSWORD:-}
     volumes:
       - ./app/backend/core/config/config.local.yaml:/config.local.yaml:ro
     ports:

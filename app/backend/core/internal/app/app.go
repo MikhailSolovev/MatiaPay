@@ -14,6 +14,7 @@ import (
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/app/mongo"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/config"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/face"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/jcc"
 	accountv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/account/v1"
 	cardv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/card/v1"
 	customerdevicev1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/device/v1"
@@ -22,6 +23,7 @@ import (
 	merchantdevicev1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/device/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/payments/v1"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/attempts"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/cards"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/challenges"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/devices"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/payments"
@@ -57,8 +59,11 @@ func DependenciesGraph() fx.Option {
 			payments.New,
 			attempts.New,
 			templates.New,
+			cards.New,
 			face.NewExternalClient,
 			face.New,
+			jcc.NewExternalClient,
+			jcc.New,
 			// Requests of the merchant app must come from our app on a real iPhone (product decision 0002).
 			appattest.AppleRoots,
 			func(cfg *config.AppConfig, roots *x509.CertPool) *appattest.Verifier {

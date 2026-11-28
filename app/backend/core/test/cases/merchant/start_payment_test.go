@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/suite"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/test/base"
@@ -49,4 +51,15 @@ func (s *StartPaymentTestSuite) TestStartPayment() {
 		Nonce:     started.GetNonce(),
 		ExpiresAt: timestamppb.New(payment.GetCreatedAt().AsTime().Add(10 * time.Second)),
 	}, started)
+}
+
+func (s *StartPaymentTestSuite) TestStartPayment_CurrencyWeDoNotSettleIn() {
+	// Given an amount in dollars, when the acquirer settles in euro only.
+	request := &merchantpaymentsv1.StartPaymentRequest{Amount: &commonv1.Money{AmountMinor: 1250, Currency: "USD"}}
+
+	// When the merchant starts the payment.
+	_, err := s.MerchantPaymentsGRPCClient.StartPayment(s.Ctx, request)
+
+	// Then it is refused at once, not after the payer showed their face.
+	s.Require().Equal(codes.InvalidArgument, status.Code(err), err)
 }

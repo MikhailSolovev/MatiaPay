@@ -26,7 +26,7 @@ Base URLs: test `https://gateway-test.jcc.com.cy/payment/rest/`, prod `https://g
 | `refund.do` | Refund after settlement (full or partial) | `orderId`, `amount`, `merchantLogin` |
 | `unBindCard.do` | Customer removes a card or deletes the account | `bindingId` |
 
-**Security:** a dedicated API account (`-api` login) or token, plus **RSA request signatures** on every call (headers carry a SHA-256 hash and signature of the body). JCC's callbacks are verified with JCC's public key.
+**Security:** a dedicated API account (`-api` login) or token. JCC may also ask for **RSA request signatures** (headers carry a SHA-256 hash and signature of the body); its reference says this is usually required only for P2P, AFT and OCT calls, and the sandbox accepts ours without them. JCC's callbacks are verified with JCC's public key.
 
 **PCI DSS:** with Mobile SDK Payment / redirect we only fill in **SAQ A**, the lightest level. Never use `createBindingNoPayment.do` or `instantPayment.do` with raw card numbers: that puts us in **SAQ D** plus quarterly scans.
 
@@ -117,6 +117,8 @@ Outside the EU (e.g. a non-EU launch) SCA is not mandatory and 3DS can simply be
 ## What we must ask JCC for
 
 These are merchant-level permissions or settings, not self-service:
+
+**Sandbox, checked 2026-11-28:** our test account has none of item 1 yet. `register.do` refuses `VERIFY` ("Merchant doesn't have the permission to verify payments") and `FORCE_CREATE_BINDING`, and paying on the hosted page with "Save card" on stores no card. A plain card payment and its refund work. So face payment cannot be tried end to end in the sandbox until JCC turns stored credentials on.
 
 1. **Stored credentials**, plus `VERIFY` and `FORCE_CREATE_BINDING` (link a card with no charge).
 2. **Payments without CVC** ("Can process payments without confirmation of CVC"). Without it `paymentOrderBinding.do` needs the CVC on every payment, which breaks face pay.
