@@ -1,3 +1,29 @@
 grpc:
-  # Loopback: nothing checks the bearer token yet.
+  # Loopback: the only check is the static merchant token below.
   addr: 127.0.0.1:8080
+
+mongo:
+  # The connection string holds the password: set MONGO_URI in the environment (Atlas, tech 0005).
+  database: matiapay
+
+face:
+  addr: 127.0.0.1:50051
+
+app_attest:
+  # Placeholder: put the merchant app's "<team id>.<bundle id>" here once the app exists.
+  app_id: TEAMID0000.com.matiapay.merchant
+  development: true
+
+merchant:
+  # Local runs only. Send it as "authorization: Bearer local-dev-token".
+  tokens:
+    local-dev-token: merchant-local
+
+# Placeholders, NOT calibrated: the real values come from the prototype on our own camera.
+decision:
+  min_liveness: 0.5
+  min_depth: 0.5
+  accept: 0.6
+  reject: 0.4
+  min_margin: 0.1
+  face_only_limit_minor: 5000

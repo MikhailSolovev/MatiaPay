@@ -1,0 +1,13 @@
+# Mocks of the outer dependencies, for the tests of the whole service in test/cases.
+# Only the client of another service is listed here, never a layer of our own code.
+# Regenerate with `task core:mocks` after changing an interface listed here.
+all: false
+template: testify
+dir: '{{.InterfaceDir}}/mocks'
+pkgname: mocks
+filename: '{{.InterfaceName}}.go'
+structname: 'Mock{{.InterfaceName}}'
+packages:
+  github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/face:
+    interfaces:
+      ExternalClient:

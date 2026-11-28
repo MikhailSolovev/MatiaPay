@@ -18,6 +18,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/config"
+	merchantauth "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/auth"
 )
 
 // Evidence and enrolment calls carry JPEG frames; the gRPC default is 4 MB (tech 0002).
@@ -53,6 +54,9 @@ func NewApp(lc fx.Lifecycle, logger *slog.Logger, cfg *config.AppConfig, registr
 
 				return status.Error(codes.Internal, "internal error")
 			})),
+			errorInterceptor(logger),
+			// Before the rules below: a caller without a token learns nothing about the requests.
+			merchantauth.UnaryServerInterceptor(cfg.Merchant.Tokens),
 			// The rules written in the contracts: a request that breaks one is INVALID_ARGUMENT (tech 0014).
 			grpcprotovalidate.UnaryServerInterceptor(protovalidate.GlobalValidator),
 		),

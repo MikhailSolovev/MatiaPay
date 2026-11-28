@@ -2,16 +2,28 @@ version: '3'
 
 tasks:
   run:
-    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080)
+    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080); needs MONGO_URI in the environment
     env:
       CONFIG_PATH: config/config.local.yaml
     cmds:
       - go run ./cmd/core
 
+  mongo:
+    desc: Start the MongoDB container the tests use (127.0.0.1:27018, tech 0015)
+    cmds:
+      - docker start matiapay-core-test-mongo 2>/dev/null || docker run -d --name matiapay-core-test-mongo -p 127.0.0.1:27018:27017 mongodb/mongodb-atlas-local:8.2
+      - until [ "$(docker inspect -f '{{"{{.State.Health.Status}}"}}' matiapay-core-test-mongo)" = healthy ]; do sleep 1; done
+
   test:
-    desc: Run the unit tests and the tests of the whole service in test/cases
+    desc: Run the unit tests and the tests of the whole service in test/cases (starts the MongoDB test container)
+    deps: [mongo]
     cmds:
       - go test ./...
+
+  mocks:
+    desc: Regenerate the mocks of the outer dependencies with mockery (.mockery.yml)
+    cmds:
+      - mockery
 
   fmt:
     desc: Format the code

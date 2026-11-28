@@ -3,6 +3,7 @@
 package app
 
 import (
+	"crypto/x509"
 	"log/slog"
 
 	"go.uber.org/fx"
@@ -10,7 +11,9 @@ import (
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/app/grpc"
 	applog "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/app/log"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/app/mongo"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/config"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/face"
 	accountv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/account/v1"
 	cardv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/card/v1"
 	customerdevicev1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/device/v1"
@@ -18,6 +21,14 @@ import (
 	customerpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/customer/payments/v1"
 	merchantdevicev1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/device/v1"
 	merchantpaymentsv1 "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/grpc/merchant/payments/v1"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/attempts"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/challenges"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/devices"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/payments"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/templates"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/appattest"
+	merchantdevice "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/merchant/device"
+	merchantpayments "github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/services/merchant/payments"
 )
 
 func NewApp() *fx.App {
@@ -40,6 +51,21 @@ func DependenciesGraph() fx.Option {
 				grpc.NewApp,
 				fx.ParamTags(``, ``, ``, `group:"grpcRegistrars"`),
 			),
+			mongo.New,
+			challenges.New,
+			devices.New,
+			payments.New,
+			attempts.New,
+			templates.New,
+			face.NewExternalClient,
+			face.New,
+			// Requests of the merchant app must come from our app on a real iPhone (product decision 0002).
+			appattest.AppleRoots,
+			func(cfg *config.AppConfig, roots *x509.CertPool) *appattest.Verifier {
+				return appattest.New(cfg.AppAttest.AppID, cfg.AppAttest.Development, roots)
+			},
+			merchantdevice.New,
+			merchantpayments.New,
 			// Merchant app.
 			grpc.AsRegistrar(merchantdevicev1.New),
 			grpc.AsRegistrar(merchantpaymentsv1.New),

@@ -4,8 +4,17 @@ services:
     build:
       context: .
       dockerfile: app/backend/core/build/core/Dockerfile
+    environment:
+      # The local settings, except what differs in a container. The image itself has no config file.
+      CONFIG_PATH: /config.local.yaml
+      GRPC_ADDR: "[::]:8080"
+      FACE_ADDR: face:50051
+      # The Atlas connection string, from your shell or a .env file next to this one (tech 0005).
+      MONGO_URI: ${MONGO_URI:-}
+    volumes:
+      - ./app/backend/core/config/config.local.yaml:/config.local.yaml:ro
     ports:
-      # Loopback only: nothing checks the bearer token yet.
+      # Loopback only: the only check is the static merchant token of the local config.
       - "127.0.0.1:8080:8080"
 
   face:
