@@ -7,6 +7,7 @@
 package enrolmentv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -484,23 +485,24 @@ var File_matiapay_client_customer_enrolment_v1_enrolment_proto protoreflect.File
 
 const file_matiapay_client_customer_enrolment_v1_enrolment_proto_rawDesc = "" +
 	"\n" +
-	"5matiapay/client/customer/enrolment/v1/enrolment.proto\x12%matiapay.client.customer.enrolment.v1\"\x99\x01\n" +
-	"\x12GiveConsentRequest\x12Q\n" +
-	"\bpurposes\x18\x01 \x03(\x0e25.matiapay.client.customer.enrolment.v1.ConsentPurposeR\bpurposes\x120\n" +
-	"\x14consent_text_version\x18\x02 \x01(\tR\x12consentTextVersion\"\x15\n" +
-	"\x13GiveConsentResponse\"\x97\x01\n" +
-	"\x17SubmitIdDocumentRequest\x12\x10\n" +
-	"\x03mrz\x18\x01 \x01(\tR\x03mrz\x12%\n" +
-	"\x0edocument_image\x18\x02 \x01(\fR\rdocumentImage\x12C\n" +
-	"\x04chip\x18\x03 \x01(\v2/.matiapay.client.customer.enrolment.v1.ChipDataR\x04chip\"@\n" +
-	"\bChipData\x12\x10\n" +
-	"\x03sod\x18\x01 \x01(\fR\x03sod\x12\x10\n" +
-	"\x03dg1\x18\x02 \x01(\fR\x03dg1\x12\x10\n" +
-	"\x03dg2\x18\x03 \x01(\fR\x03dg2\"e\n" +
+	"5matiapay/client/customer/enrolment/v1/enrolment.proto\x12%matiapay.client.customer.enrolment.v1\x1a\x1bbuf/validate/validate.proto\"\xb6\x01\n" +
+	"\x12GiveConsentRequest\x12f\n" +
+	"\bpurposes\x18\x01 \x03(\x0e25.matiapay.client.customer.enrolment.v1.ConsentPurposeB\x13\xbaH\x10\x92\x01\r\b\x03\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\bpurposes\x128\n" +
+	"\x14consent_text_version\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x12consentTextVersion\"\x15\n" +
+	"\x13GiveConsentResponse\"\xa7\x01\n" +
+	"\x17SubmitIdDocumentRequest\x12\x18\n" +
+	"\x03mrz\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x03mrz\x12-\n" +
+	"\x0edocument_image\x18\x02 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\rdocumentImage\x12C\n" +
+	"\x04chip\x18\x03 \x01(\v2/.matiapay.client.customer.enrolment.v1.ChipDataR\x04chip\"X\n" +
+	"\bChipData\x12\x18\n" +
+	"\x03sod\x18\x01 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x03sod\x12\x18\n" +
+	"\x03dg1\x18\x02 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x03dg1\x12\x18\n" +
+	"\x03dg2\x18\x03 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x03dg2\"e\n" +
 	"\x18SubmitIdDocumentResponse\x12I\n" +
-	"\x06status\x18\x01 \x01(\x0e21.matiapay.client.customer.enrolment.v1.StepStatusR\x06status\"-\n" +
-	"\x13SubmitSelfieRequest\x12\x16\n" +
-	"\x06frames\x18\x01 \x03(\fR\x06frames\"a\n" +
+	"\x06status\x18\x01 \x01(\x0e21.matiapay.client.customer.enrolment.v1.StepStatusR\x06status\"?\n" +
+	"\x13SubmitSelfieRequest\x12(\n" +
+	"\x06frames\x18\x01 \x03(\fB\x10\xbaH\r\x92\x01\n" +
+	"\b\x02\x10\x03\"\x04z\x02\x10\x01R\x06frames\"a\n" +
 	"\x14SubmitSelfieResponse\x12I\n" +
 	"\x06status\x18\x01 \x01(\x0e21.matiapay.client.customer.enrolment.v1.StepStatusR\x06status*\x95\x01\n" +
 	"\n" +

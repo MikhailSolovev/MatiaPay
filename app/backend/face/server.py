@@ -9,6 +9,7 @@ import grpc
 import insightface  # must stay before onnxruntime: importing it switches ONNX Runtime telemetry off
 import numpy as np
 import onnxruntime
+import protovalidate
 
 from matiapay.backend.face.v1 import face_pb2, face_pb2_grpc
 
@@ -81,11 +82,7 @@ class FaceService(face_pb2_grpc.FaceServiceServicer):
             depth = None
             if image.HasField("depth"):
                 d = image.depth
-                if not d.data or len(d.data) != 2 * d.width * d.height:
-                    context.abort(
-                        grpc.StatusCode.INVALID_ARGUMENT, f"images[{i}].depth: data is not width*height float16"
-                    )
-                # A rotated depth map would score the wrong region, silently.
+                # Its size is checked by the contract's rules; a rotated map would score the wrong region, silently.
                 if (d.width > d.height) != (img_w > img_h):
                     context.abort(
                         grpc.StatusCode.INVALID_ARGUMENT, f"images[{i}].depth: orientation differs from the image"
@@ -126,11 +123,30 @@ class FaceService(face_pb2_grpc.FaceServiceServicer):
         return float(np.mean(real))
 
 
+class ValidationInterceptor(grpc.ServerInterceptor):
+    """Rejects a request that breaks a rule written in its contract with INVALID_ARGUMENT (tech 0014)."""
+
+    def intercept_service(self, continuation, handler_call_details):
+        handler = continuation(handler_call_details)
+        if handler is None or handler.unary_unary is None:
+            return handler
+
+        def validated(request, context):
+            try:
+                protovalidate.validate(request)
+            except protovalidate.ValidationError as error:
+                context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(error))
+            return handler.unary_unary(request, context)
+
+        return handler._replace(unary_unary=validated)
+
+
 def serve(address):
     # shortcut: one request at a time (insightface models are not documented as thread-safe and
     # ONNX Runtime already uses every core); scale by adding containers, they are stateless.
     server = grpc.server(
         futures.ThreadPoolExecutor(max_workers=1),
+        interceptors=[ValidationInterceptor()],
         options=[("grpc.max_receive_message_length", MAX_MESSAGE_BYTES)],
     )
     face_pb2_grpc.add_FaceServiceServicer_to_server(FaceService(), server)

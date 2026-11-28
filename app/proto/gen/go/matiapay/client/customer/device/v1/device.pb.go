@@ -7,6 +7,7 @@
 package devicev1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -105,10 +106,10 @@ var File_matiapay_client_customer_device_v1_device_proto protoreflect.FileDescri
 
 const file_matiapay_client_customer_device_v1_device_proto_rawDesc = "" +
 	"\n" +
-	"/matiapay/client/customer/device/v1/device.proto\x12\"matiapay.client.customer.device.v1\"9\n" +
-	"\x18RegisterPushTokenRequest\x12\x1d\n" +
+	"/matiapay/client/customer/device/v1/device.proto\x12\"matiapay.client.customer.device.v1\x1a\x1bbuf/validate/validate.proto\"A\n" +
+	"\x18RegisterPushTokenRequest\x12%\n" +
 	"\n" +
-	"apns_token\x18\x01 \x01(\tR\tapnsToken\"\x1b\n" +
+	"apns_token\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tapnsToken\"\x1b\n" +
 	"\x19RegisterPushTokenResponse2\xa2\x01\n" +
 	"\rDeviceService\x12\x90\x01\n" +
 	"\x11RegisterPushToken\x12<.matiapay.client.customer.device.v1.RegisterPushTokenRequest\x1a=.matiapay.client.customer.device.v1.RegisterPushTokenResponseB\xc3\x02\n" +

@@ -1,0 +1,3 @@
+grpc:
+  # Loopback: nothing checks the bearer token yet.
+  addr: 127.0.0.1:8080

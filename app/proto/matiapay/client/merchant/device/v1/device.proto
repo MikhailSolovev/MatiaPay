@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package matiapay.client.merchant.device.v1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
 // Registers the merchant's iPhone with App Attest.
@@ -24,11 +25,11 @@ message StartDeviceRegistrationResponse {
 }
 
 message RegisterDeviceRequest {
-  bytes challenge = 1;
+  bytes challenge = 1 [(buf.validate.field).required = true];
   // App Attest key id from generateKey.
-  string key_id = 2;
+  string key_id = 2 [(buf.validate.field).required = true];
   // Attestation object from attestKey.
-  bytes attestation = 3;
+  bytes attestation = 3 [(buf.validate.field).required = true];
 }
 
 message RegisterDeviceResponse {}

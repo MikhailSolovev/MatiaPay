@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package matiapay.client.customer.device.v1;
 
+import "buf/validate/validate.proto";
+
 // The customer's phone: where "confirm payment" pushes go.
 // Every call carries the customer's bearer token in the "authorization" metadata
 // (sign-in is not designed yet).
@@ -11,7 +13,7 @@ service DeviceService {
 }
 
 message RegisterPushTokenRequest {
-  string apns_token = 1;
+  string apns_token = 1 [(buf.validate.field).required = true];
 }
 
 message RegisterPushTokenResponse {}

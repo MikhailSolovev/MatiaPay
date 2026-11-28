@@ -7,6 +7,7 @@
 package paymentsv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -163,9 +164,10 @@ func (x *GetPaymentResponse) GetPayment() *Payment {
 }
 
 type ListPaymentsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PageSize      int32                  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	PageToken     string                 `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 0 picks the server's default; at most 100.
+	PageSize      int32  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -463,22 +465,22 @@ var File_matiapay_client_customer_payments_v1_payments_proto protoreflect.FileDe
 
 const file_matiapay_client_customer_payments_v1_payments_proto_rawDesc = "" +
 	"\n" +
-	"3matiapay/client/customer/payments/v1/payments.proto\x12$matiapay.client.customer.payments.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fmatiapay/common/v1/common.proto\"2\n" +
-	"\x11GetPaymentRequest\x12\x1d\n" +
+	"3matiapay/client/customer/payments/v1/payments.proto\x12$matiapay.client.customer.payments.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fmatiapay/common/v1/common.proto\":\n" +
+	"\x11GetPaymentRequest\x12%\n" +
 	"\n" +
-	"payment_id\x18\x01 \x01(\tR\tpaymentId\"]\n" +
+	"payment_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tpaymentId\"]\n" +
 	"\x12GetPaymentResponse\x12G\n" +
-	"\apayment\x18\x01 \x01(\v2-.matiapay.client.customer.payments.v1.PaymentR\apayment\"Q\n" +
-	"\x13ListPaymentsRequest\x12\x1b\n" +
-	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\apayment\x18\x01 \x01(\v2-.matiapay.client.customer.payments.v1.PaymentR\apayment\"\\\n" +
+	"\x13ListPaymentsRequest\x12&\n" +
+	"\tpage_size\x18\x01 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\"\x89\x01\n" +
 	"\x14ListPaymentsResponse\x12I\n" +
 	"\bpayments\x18\x01 \x03(\v2-.matiapay.client.customer.payments.v1.PaymentR\bpayments\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"P\n" +
-	"\x15ConfirmPaymentRequest\x12\x1d\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"X\n" +
+	"\x15ConfirmPaymentRequest\x12%\n" +
 	"\n" +
-	"payment_id\x18\x01 \x01(\tR\tpaymentId\x12\x18\n" +
+	"payment_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tpaymentId\x12\x18\n" +
 	"\aapprove\x18\x02 \x01(\bR\aapprove\"a\n" +
 	"\x16ConfirmPaymentResponse\x12G\n" +
 	"\apayment\x18\x01 \x01(\v2-.matiapay.client.customer.payments.v1.PaymentR\apayment\"\xf4\x02\n" +

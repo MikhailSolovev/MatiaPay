@@ -1,4 +1,12 @@
 version: v2
+modules:
+  - path: .
+    # `swift build` checks packages out into .build, with .proto files of their own.
+    excludes:
+      - .build
+# Validation rules in the contracts (tech 0014).
+deps:
+  - buf.build/bufbuild/protovalidate
 lint:
   use:
     - STANDARD

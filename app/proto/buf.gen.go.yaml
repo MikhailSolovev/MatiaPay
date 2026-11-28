@@ -3,6 +3,10 @@ version: v2
 clean: true
 managed:
   enabled: true
+  # protovalidate's Go code is its own module on the BSR: keep its go_package.
+  disable:
+    - file_option: go_package
+      module: buf.build/bufbuild/protovalidate
   override:
     - file_option: go_package_prefix
       value: github.com/MikhailSolovev/MatiaPay/app/proto/gen/go

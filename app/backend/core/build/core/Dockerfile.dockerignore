@@ -1,0 +1,9 @@
+# The build context is the repo root: send only the Go code, so no .env and nothing of the face service gets in.
+*
+!app/backend/core/go.mod
+!app/backend/core/go.sum
+!app/backend/core/cmd
+!app/backend/core/internal
+!app/proto/go.mod
+!app/proto/go.sum
+!app/proto/gen/go

@@ -6,3 +6,4 @@ opencv-python==5.1.0.95
 numpy==2.5.5
 grpcio==1.85.4
 protobuf==7.36.2
+protovalidate==2.1.0

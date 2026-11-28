@@ -7,6 +7,7 @@
 package devicev1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -213,16 +214,16 @@ var File_matiapay_client_merchant_device_v1_device_proto protoreflect.FileDescri
 
 const file_matiapay_client_merchant_device_v1_device_proto_rawDesc = "" +
 	"\n" +
-	"/matiapay/client/merchant/device/v1/device.proto\x12\"matiapay.client.merchant.device.v1\x1a\x1fgoogle/protobuf/timestamp.proto\" \n" +
+	"/matiapay/client/merchant/device/v1/device.proto\x12\"matiapay.client.merchant.device.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\" \n" +
 	"\x1eStartDeviceRegistrationRequest\"z\n" +
 	"\x1fStartDeviceRegistrationResponse\x12\x1c\n" +
 	"\tchallenge\x18\x01 \x01(\fR\tchallenge\x129\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"n\n" +
-	"\x15RegisterDeviceRequest\x12\x1c\n" +
-	"\tchallenge\x18\x01 \x01(\fR\tchallenge\x12\x15\n" +
-	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12 \n" +
-	"\vattestation\x18\x03 \x01(\fR\vattestation\"\x18\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x86\x01\n" +
+	"\x15RegisterDeviceRequest\x12$\n" +
+	"\tchallenge\x18\x01 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\tchallenge\x12\x1d\n" +
+	"\x06key_id\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05keyId\x12(\n" +
+	"\vattestation\x18\x03 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\vattestation\"\x18\n" +
 	"\x16RegisterDeviceResponse2\xbe\x02\n" +
 	"\rDeviceService\x12\xa2\x01\n" +
 	"\x17StartDeviceRegistration\x12B.matiapay.client.merchant.device.v1.StartDeviceRegistrationRequest\x1aC.matiapay.client.merchant.device.v1.StartDeviceRegistrationResponse\x12\x87\x01\n" +

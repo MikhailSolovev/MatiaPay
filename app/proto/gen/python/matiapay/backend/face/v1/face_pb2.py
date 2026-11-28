@@ -22,28 +22,33 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 from matiapay.common.v1 import common_pb2 as matiapay_dot_common_dot_v1_dot_common__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#matiapay/backend/face/v1/face.proto\x12\x18matiapay.backend.face.v1\x1a\x1fmatiapay/common/v1/common.proto\"p\n\x0e\x41nalyzeRequest\x12\x37\n\x06images\x18\x01 \x03(\x0b\x32\x1f.matiapay.backend.face.v1.ImageR\x06images\x12%\n\x0e\x63heck_liveness\x18\x02 \x01(\x08R\rcheckLiveness\"O\n\x05Image\x12\x12\n\x04\x64\x61ta\x18\x01 \x01(\x0cR\x04\x64\x61ta\x12\x32\n\x05\x64\x65pth\x18\x02 \x01(\x0b\x32\x1c.matiapay.common.v1.DepthMapR\x05\x64\x65pth\"\xa2\x01\n\x0f\x41nalyzeResponse\x12?\n\x07results\x18\x01 \x03(\x0b\x32%.matiapay.backend.face.v1.ImageResultR\x07results\x12\'\n\x0f\x65mbedding_model\x18\x02 \x01(\tR\x0e\x65mbeddingModel\x12%\n\x0eliveness_model\x18\x03 \x01(\tR\rlivenessModel\"C\n\x0bImageResult\x12\x34\n\x05\x66\x61\x63\x65s\x18\x01 \x03(\x0b\x32\x1e.matiapay.backend.face.v1.FaceR\x05\x66\x61\x63\x65s\"\xfb\x01\n\x04\x46\x61\x63\x65\x12\x37\n\x03\x62ox\x18\x01 \x01(\x0b\x32%.matiapay.backend.face.v1.BoundingBoxR\x03\x62ox\x12\'\n\x0f\x64\x65tection_score\x18\x02 \x01(\x02R\x0e\x64\x65tectionScore\x12\x1c\n\tembedding\x18\x03 \x03(\x02R\tembedding\x12*\n\x0eliveness_score\x18\x04 \x01(\x02H\x00R\rlivenessScore\x88\x01\x01\x12$\n\x0b\x64\x65pth_score\x18\x05 \x01(\x02H\x01R\ndepthScore\x88\x01\x01\x42\x11\n\x0f_liveness_scoreB\x0e\n\x0c_depth_score\"a\n\x0b\x42oundingBox\x12\x13\n\x05x_min\x18\x01 \x01(\x02R\x04xMin\x12\x13\n\x05y_min\x18\x02 \x01(\x02R\x04yMin\x12\x13\n\x05x_max\x18\x03 \x01(\x02R\x04xMax\x12\x13\n\x05y_max\x18\x04 \x01(\x02R\x04yMax2m\n\x0b\x46\x61\x63\x65Service\x12^\n\x07\x41nalyze\x12(.matiapay.backend.face.v1.AnalyzeRequest\x1a).matiapay.backend.face.v1.AnalyzeResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#matiapay/backend/face/v1/face.proto\x12\x18matiapay.backend.face.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1fmatiapay/common/v1/common.proto\"z\n\x0e\x41nalyzeRequest\x12\x41\n\x06images\x18\x01 \x03(\x0b\x32\x1f.matiapay.backend.face.v1.ImageB\x08\xbaH\x05\x92\x01\x02\x08\x01R\x06images\x12%\n\x0e\x63heck_liveness\x18\x02 \x01(\x08R\rcheckLiveness\"W\n\x05Image\x12\x1a\n\x04\x64\x61ta\x18\x01 \x01(\x0c\x42\x06\xbaH\x03\xc8\x01\x01R\x04\x64\x61ta\x12\x32\n\x05\x64\x65pth\x18\x02 \x01(\x0b\x32\x1c.matiapay.common.v1.DepthMapR\x05\x64\x65pth\"\xa2\x01\n\x0f\x41nalyzeResponse\x12?\n\x07results\x18\x01 \x03(\x0b\x32%.matiapay.backend.face.v1.ImageResultR\x07results\x12\'\n\x0f\x65mbedding_model\x18\x02 \x01(\tR\x0e\x65mbeddingModel\x12%\n\x0eliveness_model\x18\x03 \x01(\tR\rlivenessModel\"C\n\x0bImageResult\x12\x34\n\x05\x66\x61\x63\x65s\x18\x01 \x03(\x0b\x32\x1e.matiapay.backend.face.v1.FaceR\x05\x66\x61\x63\x65s\"\xfb\x01\n\x04\x46\x61\x63\x65\x12\x37\n\x03\x62ox\x18\x01 \x01(\x0b\x32%.matiapay.backend.face.v1.BoundingBoxR\x03\x62ox\x12\'\n\x0f\x64\x65tection_score\x18\x02 \x01(\x02R\x0e\x64\x65tectionScore\x12\x1c\n\tembedding\x18\x03 \x03(\x02R\tembedding\x12*\n\x0eliveness_score\x18\x04 \x01(\x02H\x00R\rlivenessScore\x88\x01\x01\x12$\n\x0b\x64\x65pth_score\x18\x05 \x01(\x02H\x01R\ndepthScore\x88\x01\x01\x42\x11\n\x0f_liveness_scoreB\x0e\n\x0c_depth_score\"a\n\x0b\x42oundingBox\x12\x13\n\x05x_min\x18\x01 \x01(\x02R\x04xMin\x12\x13\n\x05y_min\x18\x02 \x01(\x02R\x04yMin\x12\x13\n\x05x_max\x18\x03 \x01(\x02R\x04xMax\x12\x13\n\x05y_max\x18\x04 \x01(\x02R\x04yMax2m\n\x0b\x46\x61\x63\x65Service\x12^\n\x07\x41nalyze\x12(.matiapay.backend.face.v1.AnalyzeRequest\x1a).matiapay.backend.face.v1.AnalyzeResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'matiapay.backend.face.v1.face_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_ANALYZEREQUEST']._serialized_start=98
-  _globals['_ANALYZEREQUEST']._serialized_end=210
-  _globals['_IMAGE']._serialized_start=212
-  _globals['_IMAGE']._serialized_end=291
-  _globals['_ANALYZERESPONSE']._serialized_start=294
-  _globals['_ANALYZERESPONSE']._serialized_end=456
-  _globals['_IMAGERESULT']._serialized_start=458
-  _globals['_IMAGERESULT']._serialized_end=525
-  _globals['_FACE']._serialized_start=528
-  _globals['_FACE']._serialized_end=779
-  _globals['_BOUNDINGBOX']._serialized_start=781
-  _globals['_BOUNDINGBOX']._serialized_end=878
-  _globals['_FACESERVICE']._serialized_start=880
-  _globals['_FACESERVICE']._serialized_end=989
+  _globals['_ANALYZEREQUEST'].fields_by_name['images']._loaded_options = None
+  _globals['_ANALYZEREQUEST'].fields_by_name['images']._serialized_options = b'\272H\005\222\001\002\010\001'
+  _globals['_IMAGE'].fields_by_name['data']._loaded_options = None
+  _globals['_IMAGE'].fields_by_name['data']._serialized_options = b'\272H\003\310\001\001'
+  _globals['_ANALYZEREQUEST']._serialized_start=127
+  _globals['_ANALYZEREQUEST']._serialized_end=249
+  _globals['_IMAGE']._serialized_start=251
+  _globals['_IMAGE']._serialized_end=338
+  _globals['_ANALYZERESPONSE']._serialized_start=341
+  _globals['_ANALYZERESPONSE']._serialized_end=503
+  _globals['_IMAGERESULT']._serialized_start=505
+  _globals['_IMAGERESULT']._serialized_end=572
+  _globals['_FACE']._serialized_start=575
+  _globals['_FACE']._serialized_end=826
+  _globals['_BOUNDINGBOX']._serialized_start=828
+  _globals['_BOUNDINGBOX']._serialized_end=925
+  _globals['_FACESERVICE']._serialized_start=927
+  _globals['_FACESERVICE']._serialized_end=1036
 # @@protoc_insertion_point(module_scope)

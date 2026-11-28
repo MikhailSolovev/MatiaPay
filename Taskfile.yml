@@ -4,6 +4,9 @@ includes:
   proto:
     taskfile: ./app/proto
     dir: ./app/proto
+  core:
+    taskfile: ./app/backend/core
+    dir: ./app/backend/core
   face:
     taskfile: ./app/backend/face
     dir: ./app/backend/face

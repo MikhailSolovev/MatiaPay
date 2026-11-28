@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package matiapay.client.merchant.payments.v1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "matiapay/common/v1/common.proto";
 
@@ -21,7 +22,14 @@ service PaymentService {
 }
 
 message StartPaymentRequest {
-  matiapay.common.v1.Money amount = 1;
+  matiapay.common.v1.Money amount = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "amount.positive"
+      message: "amount must be more than zero"
+      expression: "this.amount_minor > 0"
+    }
+  ];
 }
 
 message StartPaymentResponse {
@@ -34,25 +42,34 @@ message StartPaymentResponse {
 }
 
 message SubmitPaymentEvidenceRequest {
-  string payment_id = 1;
+  string payment_id = 1 [(buf.validate.field).required = true];
   // Serialized PaymentEvidence. Sent as bytes so the server hashes exactly what the app signed.
-  bytes evidence = 2;
+  bytes evidence = 2 [(buf.validate.field).required = true];
   // App Attest key id of this device.
-  string key_id = 3;
+  string key_id = 3 [(buf.validate.field).required = true];
   // generateAssertion over clientDataHash = SHA-256(nonce || evidence).
-  bytes assertion = 4;
+  bytes assertion = 4 [(buf.validate.field).required = true];
 }
 
 message PaymentEvidence {
   // The 2-3 best frames the app picked, as JPEG; the best face frame carries the depth map.
-  repeated Frame frames = 1;
+  repeated Frame frames = 1 [(buf.validate.field).repeated = {
+    min_items: 2
+    max_items: 3
+  }];
   // Gesture the app recognised (MediaPipe), after its own checks passed.
-  Gesture gesture = 2;
-  float gesture_score = 3;
+  Gesture gesture = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  float gesture_score = 3 [(buf.validate.field).float = {
+    gte: 0
+    lte: 1
+  }];
 }
 
 message Frame {
-  bytes jpeg = 1;
+  bytes jpeg = 1 [(buf.validate.field).required = true];
   matiapay.common.v1.DepthMap depth = 2;
 }
 
@@ -61,7 +78,7 @@ message SubmitPaymentEvidenceResponse {
 }
 
 message GetPaymentRequest {
-  string payment_id = 1;
+  string payment_id = 1 [(buf.validate.field).required = true];
 }
 
 message GetPaymentResponse {
@@ -69,7 +86,11 @@ message GetPaymentResponse {
 }
 
 message ListPaymentsRequest {
-  int32 page_size = 1;
+  // 0 picks the server's default; at most 100.
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
   string page_token = 2;
 }
 
@@ -81,7 +102,7 @@ message ListPaymentsResponse {
 }
 
 message RefundPaymentRequest {
-  string payment_id = 1;
+  string payment_id = 1 [(buf.validate.field).required = true];
 }
 
 message RefundPaymentResponse {

@@ -7,6 +7,7 @@
 package facev1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -389,12 +390,12 @@ var File_matiapay_backend_face_v1_face_proto protoreflect.FileDescriptor
 
 const file_matiapay_backend_face_v1_face_proto_rawDesc = "" +
 	"\n" +
-	"#matiapay/backend/face/v1/face.proto\x12\x18matiapay.backend.face.v1\x1a\x1fmatiapay/common/v1/common.proto\"p\n" +
-	"\x0eAnalyzeRequest\x127\n" +
-	"\x06images\x18\x01 \x03(\v2\x1f.matiapay.backend.face.v1.ImageR\x06images\x12%\n" +
-	"\x0echeck_liveness\x18\x02 \x01(\bR\rcheckLiveness\"O\n" +
-	"\x05Image\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\x122\n" +
+	"#matiapay/backend/face/v1/face.proto\x12\x18matiapay.backend.face.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fmatiapay/common/v1/common.proto\"z\n" +
+	"\x0eAnalyzeRequest\x12A\n" +
+	"\x06images\x18\x01 \x03(\v2\x1f.matiapay.backend.face.v1.ImageB\b\xbaH\x05\x92\x01\x02\b\x01R\x06images\x12%\n" +
+	"\x0echeck_liveness\x18\x02 \x01(\bR\rcheckLiveness\"W\n" +
+	"\x05Image\x12\x1a\n" +
+	"\x04data\x18\x01 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x04data\x122\n" +
 	"\x05depth\x18\x02 \x01(\v2\x1c.matiapay.common.v1.DepthMapR\x05depth\"\xa2\x01\n" +
 	"\x0fAnalyzeResponse\x12?\n" +
 	"\aresults\x18\x01 \x03(\v2%.matiapay.backend.face.v1.ImageResultR\aresults\x12'\n" +

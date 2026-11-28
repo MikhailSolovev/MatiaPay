@@ -7,6 +7,7 @@
 package paymentsv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/MikhailSolovev/MatiaPay/app/proto/gen/go/matiapay/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -571,9 +572,10 @@ func (x *GetPaymentResponse) GetPayment() *Payment {
 }
 
 type ListPaymentsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PageSize      int32                  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	PageToken     string                 `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 0 picks the server's default; at most 100.
+	PageSize      int32  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -855,45 +857,50 @@ var File_matiapay_client_merchant_payments_v1_payments_proto protoreflect.FileDe
 
 const file_matiapay_client_merchant_payments_v1_payments_proto_rawDesc = "" +
 	"\n" +
-	"3matiapay/client/merchant/payments/v1/payments.proto\x12$matiapay.client.merchant.payments.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fmatiapay/common/v1/common.proto\"H\n" +
-	"\x13StartPaymentRequest\x121\n" +
-	"\x06amount\x18\x01 \x01(\v2\x19.matiapay.common.v1.MoneyR\x06amount\"\xf9\x01\n" +
+	"3matiapay/client/merchant/payments/v1/payments.proto\x12$matiapay.client.merchant.payments.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fmatiapay/common/v1/common.proto\"\x9b\x01\n" +
+	"\x13StartPaymentRequest\x12\x83\x01\n" +
+	"\x06amount\x18\x01 \x01(\v2\x19.matiapay.common.v1.MoneyBP\xbaHM\xba\x01G\n" +
+	"\x0famount.positive\x12\x1damount must be more than zero\x1a\x15this.amount_minor > 0\xc8\x01\x01R\x06amount\"\xf9\x01\n" +
 	"\x14StartPaymentResponse\x12G\n" +
 	"\apayment\x18\x01 \x01(\v2-.matiapay.client.merchant.payments.v1.PaymentR\apayment\x12G\n" +
 	"\agesture\x18\x02 \x01(\x0e2-.matiapay.client.merchant.payments.v1.GestureR\agesture\x12\x14\n" +
 	"\x05nonce\x18\x03 \x01(\fR\x05nonce\x129\n" +
 	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x8e\x01\n" +
-	"\x1cSubmitPaymentEvidenceRequest\x12\x1d\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xae\x01\n" +
+	"\x1cSubmitPaymentEvidenceRequest\x12%\n" +
 	"\n" +
-	"payment_id\x18\x01 \x01(\tR\tpaymentId\x12\x1a\n" +
-	"\bevidence\x18\x02 \x01(\fR\bevidence\x12\x15\n" +
-	"\x06key_id\x18\x03 \x01(\tR\x05keyId\x12\x1c\n" +
-	"\tassertion\x18\x04 \x01(\fR\tassertion\"\xc4\x01\n" +
-	"\x0fPaymentEvidence\x12C\n" +
-	"\x06frames\x18\x01 \x03(\v2+.matiapay.client.merchant.payments.v1.FrameR\x06frames\x12G\n" +
-	"\agesture\x18\x02 \x01(\x0e2-.matiapay.client.merchant.payments.v1.GestureR\agesture\x12#\n" +
-	"\rgesture_score\x18\x03 \x01(\x02R\fgestureScore\"O\n" +
-	"\x05Frame\x12\x12\n" +
-	"\x04jpeg\x18\x01 \x01(\fR\x04jpeg\x122\n" +
+	"payment_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tpaymentId\x12\"\n" +
+	"\bevidence\x18\x02 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\bevidence\x12\x1d\n" +
+	"\x06key_id\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x05keyId\x12$\n" +
+	"\tassertion\x18\x04 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\tassertion\"\xed\x01\n" +
+	"\x0fPaymentEvidence\x12O\n" +
+	"\x06frames\x18\x01 \x03(\v2+.matiapay.client.merchant.payments.v1.FrameB\n" +
+	"\xbaH\a\x92\x01\x04\b\x02\x10\x03R\x06frames\x12S\n" +
+	"\agesture\x18\x02 \x01(\x0e2-.matiapay.client.merchant.payments.v1.GestureB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\agesture\x124\n" +
+	"\rgesture_score\x18\x03 \x01(\x02B\x0f\xbaH\f\n" +
+	"\n" +
+	"\x1d\x00\x00\x80?-\x00\x00\x00\x00R\fgestureScore\"W\n" +
+	"\x05Frame\x12\x1a\n" +
+	"\x04jpeg\x18\x01 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\x04jpeg\x122\n" +
 	"\x05depth\x18\x02 \x01(\v2\x1c.matiapay.common.v1.DepthMapR\x05depth\"h\n" +
 	"\x1dSubmitPaymentEvidenceResponse\x12G\n" +
-	"\apayment\x18\x01 \x01(\v2-.matiapay.client.merchant.payments.v1.PaymentR\apayment\"2\n" +
-	"\x11GetPaymentRequest\x12\x1d\n" +
+	"\apayment\x18\x01 \x01(\v2-.matiapay.client.merchant.payments.v1.PaymentR\apayment\":\n" +
+	"\x11GetPaymentRequest\x12%\n" +
 	"\n" +
-	"payment_id\x18\x01 \x01(\tR\tpaymentId\"]\n" +
+	"payment_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tpaymentId\"]\n" +
 	"\x12GetPaymentResponse\x12G\n" +
-	"\apayment\x18\x01 \x01(\v2-.matiapay.client.merchant.payments.v1.PaymentR\apayment\"Q\n" +
-	"\x13ListPaymentsRequest\x12\x1b\n" +
-	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\apayment\x18\x01 \x01(\v2-.matiapay.client.merchant.payments.v1.PaymentR\apayment\"\\\n" +
+	"\x13ListPaymentsRequest\x12&\n" +
+	"\tpage_size\x18\x01 \x01(\x05B\t\xbaH\x06\x1a\x04\x18d(\x00R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\"\x89\x01\n" +
 	"\x14ListPaymentsResponse\x12I\n" +
 	"\bpayments\x18\x01 \x03(\v2-.matiapay.client.merchant.payments.v1.PaymentR\bpayments\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"5\n" +
-	"\x14RefundPaymentRequest\x12\x1d\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"=\n" +
+	"\x14RefundPaymentRequest\x12%\n" +
 	"\n" +
-	"payment_id\x18\x01 \x01(\tR\tpaymentId\"`\n" +
+	"payment_id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\tpaymentId\"`\n" +
 	"\x15RefundPaymentResponse\x12G\n" +
 	"\apayment\x18\x01 \x01(\v2-.matiapay.client.merchant.payments.v1.PaymentR\apayment\"\xd2\x02\n" +
 	"\aPayment\x12\x0e\n" +

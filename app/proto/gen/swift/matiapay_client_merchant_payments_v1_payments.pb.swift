@@ -306,6 +306,7 @@ public nonisolated struct Matiapay_Client_Merchant_Payments_V1_ListPaymentsReque
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// 0 picks the server's default; at most 100.
   public var pageSize: Int32 = 0
 
   public var pageToken: String = String()

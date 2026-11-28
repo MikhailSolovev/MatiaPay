@@ -7,6 +7,7 @@
 package commonv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -201,14 +202,16 @@ var File_matiapay_common_v1_common_proto protoreflect.FileDescriptor
 
 const file_matiapay_common_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmatiapay/common/v1/common.proto\x12\x12matiapay.common.v1\"F\n" +
+	"\x1fmatiapay/common/v1/common.proto\x12\x12matiapay.common.v1\x1a\x1bbuf/validate/validate.proto\"Y\n" +
 	"\x05Money\x12!\n" +
-	"\famount_minor\x18\x01 \x01(\x03R\vamountMinor\x12\x1a\n" +
-	"\bcurrency\x18\x02 \x01(\tR\bcurrency\"L\n" +
-	"\bDepthMap\x12\x14\n" +
-	"\x05width\x18\x01 \x01(\rR\x05width\x12\x16\n" +
-	"\x06height\x18\x02 \x01(\rR\x06height\x12\x12\n" +
-	"\x04data\x18\x03 \x01(\fR\x04data*\xd2\x01\n" +
+	"\famount_minor\x18\x01 \x01(\x03R\vamountMinor\x12-\n" +
+	"\bcurrency\x18\x02 \x01(\tB\x11\xbaH\x0er\f2\n" +
+	"^[A-Z]{3}$R\bcurrency\"\xe2\x01\n" +
+	"\bDepthMap\x12\x1d\n" +
+	"\x05width\x18\x01 \x01(\rB\a\xbaH\x04*\x02 \x00R\x05width\x12\x1f\n" +
+	"\x06height\x18\x02 \x01(\rB\a\xbaH\x04*\x02 \x00R\x06height\x12\x12\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data:\x81\x01\xbaH~\x1a|\n" +
+	"\x13depth_map.data_size\x12,data must hold width * height float16 values\x1a7uint(this.data.size()) == this.width * this.height * 2u*\xd2\x01\n" +
 	"\rPaymentStatus\x12\x1e\n" +
 	"\x1aPAYMENT_STATUS_UNSPECIFIED\x10\x00\x12$\n" +
 	" PAYMENT_STATUS_AWAITING_EVIDENCE\x10\x01\x12(\n" +

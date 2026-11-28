@@ -2,17 +2,25 @@ syntax = "proto3";
 
 package matiapay.common.v1;
 
+import "buf/validate/validate.proto";
+
 // Money in minor units: amount_minor 1250 with currency "EUR" is €12.50.
 message Money {
   int64 amount_minor = 1;
   // ISO 4217 code, e.g. "EUR".
-  string currency = 2;
+  string currency = 2 [(buf.validate.field).string.pattern = "^[A-Z]{3}$"];
 }
 
 // TrueDepth depth map for one camera frame, covering the same field of view as the image.
 message DepthMap {
-  uint32 width = 1;
-  uint32 height = 2;
+  option (buf.validate.message).cel = {
+    id: "depth_map.data_size"
+    message: "data must hold width * height float16 values"
+    expression: "uint(this.data.size()) == this.width * this.height * 2u"
+  };
+
+  uint32 width = 1 [(buf.validate.field).uint32.gt = 0];
+  uint32 height = 2 [(buf.validate.field).uint32.gt = 0];
   // width * height float16 values, little-endian, row-major, depth in metres.
   bytes data = 3;
 }

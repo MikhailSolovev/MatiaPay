@@ -99,18 +99,28 @@ def test_analyze_without_liveness(stub):
 
 @needs_models
 @pytest.mark.parametrize(
-    "image",
+    "images",
     [
-        face_pb2.Image(data=b"not an image"),
-        face_pb2.Image(data=encode(np.zeros((480, 640, 3), np.uint8)), depth=common_pb2.DepthMap(width=4, height=3)),
-        face_pb2.Image(
-            data=encode(np.zeros((480, 640, 3), np.uint8)),
-            depth=common_pb2.DepthMap(width=3, height=4, data=bytes(24)),
-        ),
+        [],
+        [face_pb2.Image()],
+        [face_pb2.Image(data=b"not an image")],
+        [face_pb2.Image(data=encode(np.zeros((480, 640, 3), np.uint8)), depth=common_pb2.DepthMap(width=4, height=3))],
+        [
+            face_pb2.Image(
+                data=encode(np.zeros((480, 640, 3), np.uint8)),
+                depth=common_pb2.DepthMap(width=4, height=3, data=bytes(20)),
+            )
+        ],
+        [
+            face_pb2.Image(
+                data=encode(np.zeros((480, 640, 3), np.uint8)),
+                depth=common_pb2.DepthMap(width=3, height=4, data=bytes(24)),
+            )
+        ],
     ],
-    ids=["not an image", "depth size mismatch", "depth rotated"],
+    ids=["no images", "empty image", "not an image", "depth without data", "depth size mismatch", "depth rotated"],
 )
-def test_analyze_rejects_bad_input(stub, image):
+def test_analyze_rejects_bad_input(stub, images):
     with pytest.raises(grpc.RpcError) as error:
-        stub.Analyze(face_pb2.AnalyzeRequest(images=[image]))
+        stub.Analyze(face_pb2.AnalyzeRequest(images=images))
     assert error.value.code() == grpc.StatusCode.INVALID_ARGUMENT

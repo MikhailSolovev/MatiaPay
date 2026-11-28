@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package matiapay.backend.face.v1;
 
+import "buf/validate/validate.proto";
 import "matiapay/common/v1/common.proto";
 
 // Internal: called only by the backend. Runs the face models and makes no decision.
@@ -11,14 +12,14 @@ service FaceService {
 }
 
 message AnalyzeRequest {
-  repeated Image images = 1;
+  repeated Image images = 1 [(buf.validate.field).repeated.min_items = 1];
   // Run passive liveness (MiniFAS). Off for ID photos and the re-embed job: a printed photo is not live.
   bool check_liveness = 2;
 }
 
 message Image {
   // JPEG or PNG.
-  bytes data = 1;
+  bytes data = 1 [(buf.validate.field).required = true];
   // When set, the response carries depth_score for each face.
   matiapay.common.v1.DepthMap depth = 2;
 }

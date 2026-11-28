@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package matiapay.client.customer.payments.v1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "matiapay/common/v1/common.proto";
 
@@ -16,7 +17,7 @@ service PaymentService {
 }
 
 message GetPaymentRequest {
-  string payment_id = 1;
+  string payment_id = 1 [(buf.validate.field).required = true];
 }
 
 message GetPaymentResponse {
@@ -24,7 +25,11 @@ message GetPaymentResponse {
 }
 
 message ListPaymentsRequest {
-  int32 page_size = 1;
+  // 0 picks the server's default; at most 100.
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
   string page_token = 2;
 }
 
@@ -36,7 +41,7 @@ message ListPaymentsResponse {
 }
 
 message ConfirmPaymentRequest {
-  string payment_id = 1;
+  string payment_id = 1 [(buf.validate.field).required = true];
   // False rejects the payment.
   bool approve = 2;
 }

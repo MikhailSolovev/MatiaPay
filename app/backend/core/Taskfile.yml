@@ -1,0 +1,24 @@
+version: '3'
+
+tasks:
+  run:
+    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080)
+    env:
+      CONFIG_PATH: config/config.local.yaml
+    cmds:
+      - go run ./cmd/core
+
+  test:
+    desc: Run the unit tests and the tests of the whole service in test/cases
+    cmds:
+      - go test ./...
+
+  fmt:
+    desc: Format the code
+    cmds:
+      - gofmt -w -l .
+
+  lint:
+    desc: Lint with golangci-lint (.golangci.yml)
+    cmds:
+      - golangci-lint run

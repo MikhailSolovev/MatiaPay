@@ -6,6 +6,9 @@ inputs:
   - directory: .
     paths:
       - matiapay/client
+    # The apps do not validate: leave the rule definitions out of the Swift package.
+    exclude_types:
+      - buf.validate
 plugins:
   - remote: buf.build/apple/swift:v1.41.0
     out: gen/swift

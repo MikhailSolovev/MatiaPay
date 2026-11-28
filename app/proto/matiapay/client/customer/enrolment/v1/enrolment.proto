@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package matiapay.client.customer.enrolment.v1;
 
+import "buf/validate/validate.proto";
+
 // Enrolment in this order: GiveConsent, SubmitIdDocument, SubmitSelfie, then
 // matiapay.client.customer.card.v1.CardService.StartCardLink.
 // A call out of order fails with FAILED_PRECONDITION.
@@ -25,9 +27,18 @@ enum StepStatus {
 
 message GiveConsentRequest {
   // All three are required to enrol, each given separately.
-  repeated ConsentPurpose purposes = 1;
+  repeated ConsentPurpose purposes = 1 [(buf.validate.field).repeated = {
+    min_items: 3
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
   // Version of the consent text the customer saw.
-  string consent_text_version = 2;
+  string consent_text_version = 2 [(buf.validate.field).required = true];
 }
 
 enum ConsentPurpose {
@@ -41,9 +52,9 @@ message GiveConsentResponse {}
 
 message SubmitIdDocumentRequest {
   // All MRZ lines joined by "\n", as read by Apple Vision.
-  string mrz = 1;
+  string mrz = 1 [(buf.validate.field).required = true];
   // JPEG of the photo page or front side.
-  bytes document_image = 2;
+  bytes document_image = 2 [(buf.validate.field).required = true];
   // Set when the document has an NFC chip.
   ChipData chip = 3;
 }
@@ -51,11 +62,11 @@ message SubmitIdDocumentRequest {
 // Raw data groups from the chip, for passive authentication on the server.
 message ChipData {
   // Document Security Object, signed by the issuing state.
-  bytes sod = 1;
+  bytes sod = 1 [(buf.validate.field).required = true];
   // MRZ data.
-  bytes dg1 = 2;
+  bytes dg1 = 2 [(buf.validate.field).required = true];
   // Face photo.
-  bytes dg2 = 3;
+  bytes dg2 = 3 [(buf.validate.field).required = true];
 }
 
 message SubmitIdDocumentResponse {
@@ -64,7 +75,13 @@ message SubmitIdDocumentResponse {
 
 message SubmitSelfieRequest {
   // 2-3 JPEG frames from the head-turn check.
-  repeated bytes frames = 1;
+  repeated bytes frames = 1 [(buf.validate.field).repeated = {
+    min_items: 2
+    max_items: 3
+    items: {
+      bytes: {min_len: 1}
+    }
+  }];
 }
 
 message SubmitSelfieResponse {
