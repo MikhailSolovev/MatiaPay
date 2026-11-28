@@ -1,6 +1,6 @@
 # 0005: MongoDB Atlas free tier and AWS S3, also for local runs
 
-- **Status:** accepted
+- **Status:** accepted; local runs use a local MongoDB and a local S3 since [0023](0023-local-databases-for-local-runs.md), Atlas and AWS S3 are for the deployed services
 - **Date:** 2026-11-27
 - **Deciders:** product owner
 

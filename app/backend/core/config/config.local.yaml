@@ -3,7 +3,9 @@ grpc:
   addr: 127.0.0.1:8080
 
 mongo:
-  # The connection string holds the password: set MONGO_URI in the environment (Atlas, tech 0005).
+  # The local container of `task core:mongo` (tech 0023): no password, so the string can be here.
+  # Atlas is for Railway only, where MONGO_URI is a service variable.
+  uri: mongodb://127.0.0.1:27018/?directConnection=true
   database: matiapay
 
 face:

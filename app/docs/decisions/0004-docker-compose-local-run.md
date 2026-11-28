@@ -1,6 +1,6 @@
 # 0004: Docker Compose for local runs
 
-- **Status:** accepted
+- **Status:** accepted; MongoDB is in Compose since [0023](0023-local-databases-for-local-runs.md)
 - **Date:** 2026-11-27
 - **Deciders:** product owner
 

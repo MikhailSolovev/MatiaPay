@@ -1,4 +1,4 @@
-# Local run (tech 0004). Databases are cloud services and are not started here (tech 0005).
+# Local run (tech 0004). MongoDB is a local container too: Atlas is for Railway only (tech 0023).
 services:
   core:
     build:
@@ -9,9 +9,8 @@ services:
       CONFIG_PATH: /config.local.yaml
       GRPC_ADDR: "[::]:8080"
       FACE_ADDR: face:50051
-      # The Atlas connection string, from your shell or a .env file next to this one (tech 0005).
-      MONGO_URI: ${MONGO_URI:-}
-      # The login of the JCC sandbox API account, from the same place.
+      MONGO_URI: mongodb://mongo:27017/?directConnection=true
+      # The login of the JCC sandbox API account, from your shell or a .env file next to this one.
       JCC_USERNAME: ${JCC_USERNAME:-}
       JCC_PASSWORD: ${JCC_PASSWORD:-}
       # The secret behind the keys of ID documents, from the same place: 32 characters or more.
@@ -21,6 +20,14 @@ services:
     ports:
       # Loopback only: the only check is the static tokens of the local config.
       - "127.0.0.1:8080:8080"
+    depends_on:
+      mongo:
+        # The core creates its indexes at start.
+        condition: service_healthy
+
+  # The image of the tests' container: it has $vectorSearch. No volume: `task down` drops the data.
+  mongo:
+    image: mongodb/mongodb-atlas-local:8.2
 
   face:
     build:

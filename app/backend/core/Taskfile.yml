@@ -2,7 +2,8 @@ version: '3'
 
 tasks:
   run:
-    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080); MONGO_URI, JCC_USERNAME, JCC_PASSWORD and ENROLMENT_ID_KEY_SECRET come from the environment or .env
+    desc: Run the core backend with config/config.local.yaml (127.0.0.1:8080) against the local MongoDB container; JCC_USERNAME, JCC_PASSWORD and ENROLMENT_ID_KEY_SECRET come from the environment or .env
+    deps: [mongo]
     # Local secrets, git-ignored.
     dotenv: ['.env']
     env:
@@ -11,7 +12,7 @@ tasks:
       - go run ./cmd/core
 
   mongo:
-    desc: Start the MongoDB container the tests use (127.0.0.1:27018, tech 0015)
+    desc: Start the MongoDB container the tests and `task core:run` use (127.0.0.1:27018, tech 0016 and 0023)
     cmds:
       - docker start matiapay-core-test-mongo 2>/dev/null || docker run -d --name matiapay-core-test-mongo -p 127.0.0.1:27018:27017 mongodb/mongodb-atlas-local:8.2
       - until [ "$(docker inspect -f '{{"{{.State.Health.Status}}"}}' matiapay-core-test-mongo)" = healthy ]; do sleep 1; done
