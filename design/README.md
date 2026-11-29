@@ -16,6 +16,7 @@ design/
 │   ├── checkout/
 │   ├── customer-account/
 │   ├── app-mode/
+│   ├── jcc-stand-in/
 │   └── merchant-business/
 └── promo/
     ├── matiapay-promo.mp4  65 s product preview with voice-over and music, 1920 × 1080, 30 fps
@@ -61,8 +62,9 @@ How it is made:
 | Checkout | Two lanes: **merchant iPhone** (m01–m07) on top, **customer phone** (c08–c09) below |
 | Account & business | c10, m08–m09 |
 | App mode | s01, the mode chooser both modes share |
+| JCC stand-in | j01, the test card picker of the local stand-in for JCC. Not an app screen |
 
-Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = customer mode, `m` = merchant mode, `s` = shared by both. Ids never change and are never reused (`c04`, `c11`, `m10` were removed), so links keep working.
+Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = customer mode, `m` = merchant mode, `s` = shared by both, `j` = a page of the JCC stand-in, not of the app. Ids never change and are never reused (`c04`, `c11`, `m10` were removed), so links keep working.
 
 ## Screens
 
@@ -87,8 +89,13 @@ Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = custo
 | m08 | Transactions | [merchant-business/m08-transactions.png](exports/merchant-business/m08-transactions.png) |
 | m09 | Transaction details and refund | [merchant-business/m09-transaction-details.png](exports/merchant-business/m09-transaction-details.png) |
 | s01 | Choose mode (popup after a shake) | [app-mode/s01-choose-mode.png](exports/app-mode/s01-choose-mode.png) |
+| j01 | Test card picker (JCC stand-in, local runs only) | [jcc-stand-in/j01-test-card-picker.png](exports/jcc-stand-in/j01-test-card-picker.png) |
 
 ## Journeys
+
+### JCC stand-in (local runs only)
+
+In a local run with a phone, "Add card" on c06 opens j01 instead of JCC's own card form: a web page of the stand-in ([tech 0026](../app/docs/decisions/0026-jcc-stand-in-for-local-runs.md)) in the app's web sheet. The customer taps one of three test cards, and the card decides how its payments end: paid, declined, or a wait for the payer's confirmation in customer mode (the stand-in's 3-D Secure). The page itself is built in `app/backend/jccstandin` and uses the system font, not Poppins.
 
 ### App mode (both modes)
 

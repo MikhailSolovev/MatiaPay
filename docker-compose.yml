@@ -19,6 +19,7 @@ services:
       - ./app/backend/core/config/config.local.yaml:/config.local.yaml:ro
     ports:
       # Loopback only: the only check is the static tokens of the local config.
+      # `task up:phone` opens it to the local network (docker-compose.phone.yml).
       - "127.0.0.1:8080:8080"
     depends_on:
       mongo:

@@ -1,36 +1,19 @@
 import MatiaPayAPI
 import SwiftUI
 
-/// c08 "Confirm payment": the sheet over home for a payment that waits for the customer. Two kinds
+/// c08 "Confirm payment": the content of the sheet over home for a payment that waits for the customer. Two kinds
 /// (product decision 0011): our own question with "Confirm payment" / "This wasn't me", and the
-/// bank's 3-D Secure check with one "Continue" that opens JCC's screen.
+/// bank's 3-D Secure check with one "Confirm payment" that hands over to JCC (its bank page; one call with the local stand-in).
 struct ConfirmPaymentSheet: View {
     let model: CustomerHomeModel
     /// What the sheet opened with: still shown while it slides away after the model let go of it.
     let shown: CustomerHomeModel.Confirmation
-    @State private var contentHeight: CGFloat = 369
 
     private var confirmation: CustomerHomeModel.Confirmation { model.confirmation ?? shown }
     private var payment: CustomerPayment { confirmation.payment }
     private var isThreeDS: Bool { payment.confirmationReason == .threeDs }
 
     var body: some View {
-        BottomSheetCard {
-            // Scrolls only when the largest text sizes make the content taller than the screen.
-            ScrollView {
-                content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        // The sheet is as tall as its content: 36 above it is BottomSheetCard's, 31 below is the design's.
-        .presentationDetents([.height(36 + contentHeight + 31)])
-        .presentationDragIndicator(.visible)
-        // A swipe is no answer, but it must not hide an answer that is on its way.
-        .interactiveDismissDisabled(confirmation.isBusy)
-        .locksModeSwitch()
-    }
-
-    private var content: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 IconTile(.storefront, size: .large)
@@ -56,6 +39,8 @@ struct ConfirmPaymentSheet: View {
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel(CustomerHomeFormat.spokenAmount(payment.amount))
                 .accessibilityIdentifier("c08.amount")
+                // The design gives the amount a 90 pt row.
+                .frame(height: 90)
                 .padding(.top, 22)
 
             Text(isThreeDS ? "Your bank asks you to confirm" : "Is this you paying now?")
@@ -85,6 +70,7 @@ struct ConfirmPaymentSheet: View {
                 .padding(.top, 14)
         }
         .frame(maxWidth: .infinity)
+        .locksModeSwitch()
     }
 
     @ViewBuilder private var answerButtons: some View {
@@ -102,7 +88,7 @@ struct ConfirmPaymentSheet: View {
     }
 
     private var threeDSButton: some View {
-        Button("Continue") { Task { await model.passThreeDSecure() } }
+        Button("Confirm payment") { Task { await model.passThreeDSecure() } }
             .buttonStyle(.primary(isLoading: confirmation.step == .threeDS))
             .accessibilityIdentifier("c08.threeDS")
     }

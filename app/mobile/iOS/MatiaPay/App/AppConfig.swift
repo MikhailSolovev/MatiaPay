@@ -11,6 +11,8 @@ struct AppConfig: Equatable, Sendable {
     var customerToken: String
     /// JCC's gateway, e.g. "https://gateway-test.jcc.com.cy/payment".
     var jccGateway: String
+    /// The gateway is the local stand-in, which has a test card form of its own (tech 0026).
+    var jccStandIn: Bool
 }
 
 extension AppConfig {
@@ -29,7 +31,8 @@ extension AppConfig {
             apiTLS: value("MatiaPayAPITLS", "MATIAPAY_API_TLS") == "YES",
             merchantToken: value("MatiaPayMerchantToken", "MATIAPAY_MERCHANT_TOKEN"),
             customerToken: value("MatiaPayCustomerToken", "MATIAPAY_CUSTOMER_TOKEN"),
-            jccGateway: value("MatiaPayJCCGateway", "MATIAPAY_JCC_GATEWAY")
+            jccGateway: value("MatiaPayJCCGateway", "MATIAPAY_JCC_GATEWAY"),
+            jccStandIn: value("MatiaPayJCCStandIn", "MATIAPAY_JCC_STAND_IN") == "YES"
         )
     }
 }

@@ -1,0 +1,14 @@
+version: '3'
+
+tasks:
+  run:
+    desc: Run the JCC stand-in on 127.0.0.1:8081 (tech 0026); point the core at it with JCC_URL=http://127.0.0.1:8081/payment/rest
+    env:
+      ADDR: 127.0.0.1:8081
+    cmds:
+      - go run .
+
+  test:
+    desc: Run the tests of the JCC stand-in
+    cmds:
+      - go test ./...

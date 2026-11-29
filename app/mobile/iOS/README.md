@@ -41,7 +41,40 @@ Rules for adding files:
 Open `MatiaPay.xcodeproj`, pick an iPhone simulator, Run.
 
 - **Simulator and tests** run on the demo set in `MatiaPay/Demo/`: an in-memory backend shared by both modes, a scripted camera (the simulator has no camera) and fake JCC screens. A payment taken in merchant mode shows up in customer mode. Shake with Device > Shake.
-- **A real iPhone** talks to the real backend and uses the real camera. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (git-ignored) and set your team id, the backend address and the two tokens. A phone cannot reach `localhost`: use the Mac's address on the local network or the deployed host.
+- **A real iPhone** talks to the real backend and uses the real camera: see below.
+
+### On a real iPhone, against the backend on this Mac
+
+Nothing is deployed ([tech 0024](../../docs/decisions/0024-everything-runs-locally.md)), so the phone talks to the core on the Mac over the local network ([tech 0025](../../docs/decisions/0025-a-phone-reaches-the-local-core.md)).
+
+Once:
+
+1. On the iPhone: Settings > Privacy & Security > Developer Mode, on, restart. It needs iOS 26 or later and a Face ID camera.
+2. In Xcode: Settings > Accounts, your Apple ID. A free Personal Team is enough.
+3. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (git-ignored) and fill it:
+   - `DEVELOPMENT_TEAM`: your team id.
+   - `MATIAPAY_API_HOST`: this Mac's local name, `<name>.local` (`scutil --get LocalHostName`), or its address on the Wi-Fi.
+   - `MATIAPAY_API_PORT = 8080`, `MATIAPAY_API_TLS = NO`.
+   - The two tokens of `app/backend/core/config/config.local.yaml`.
+   - `MATIAPAY_JCC_GATEWAY = http://<this Mac>:8081/payment` (written `http:/$()/...` in an xcconfig) and `MATIAPAY_JCC_STAND_IN = YES`: the JCC stand-in ([tech 0026](../../docs/decisions/0026-jcc-stand-in-for-local-runs.md)).
+
+Every time:
+
+1. `task up:phone` at the repo root: the core, the face service, MongoDB and the JCC stand-in in Docker, the core and the stand-in open to the local network. `docker compose logs -f core jcc` shows the calls.
+2. The phone on the same Wi-Fi as the Mac, connected by cable the first time.
+3. In Xcode pick the iPhone, Run. The first time, trust the developer on the phone: Settings > General > VPN & Device Management.
+4. The first call asks for the local network: allow it.
+5. `task down` when done. It drops the local data: the next run starts with nobody enrolled.
+
+A run goes all the way: consent, a real ID scan, the selfie, the stand-in's card form, then the till with the gesture and the face match. Customer and merchant are the two modes of the same phone: shake to switch. The card picked on the stand-in's form decides how a payment ends:
+
+| Test card | Ending at the till |
+|---|---|
+| Card that pays, `411111**1111` | Paid (m05) |
+| Card the bank declines, `400000**0002` | Card declined (m07) |
+| Card with 3-D Secure, `555555**4444` | The till waits (m06); the payer opens customer mode and taps "Confirm payment" (c08) |
+
+To try another card: customer mode, the "…" menu, Remove card, then Add card again. Whatever the card, an amount over €50 first asks the payer to confirm in customer mode (c08): that is our own step-up. No real card and no money is involved.
 
 Launch arguments (Debug builds):
 
@@ -70,26 +103,13 @@ Launch arguments (Debug builds):
 | `MATIAPAY_API_HOST`, `MATIAPAY_API_PORT`, `MATIAPAY_API_TLS` | `localhost`, `8080`, `NO` | The core backend |
 | `MATIAPAY_MERCHANT_TOKEN`, `MATIAPAY_CUSTOMER_TOKEN` | empty | The static bearer tokens of the backend config (tech 0015, 0018). They can be read out of the built app |
 | `MATIAPAY_JCC_GATEWAY` | JCC's test gateway | The card form and 3-D Secure |
-| `PRODUCT_BUNDLE_IDENTIFIER` | `com.matiapay.app` | Cannot change after the first upload |
+| `PRODUCT_BUNDLE_IDENTIFIER` | `com.matiapay.app` | Change it in `Local.xcconfig` if your team cannot have this one |
 | `DEVELOPMENT_TEAM` | empty | Your own team id, in `Local.xcconfig` only |
-
-## Before the first TestFlight build
-
-- [ ] An Apple Developer team of our own, its id in `Config/Local.xcconfig`, the bundle id registered to it, and an app record in App Store Connect.
-- [ ] A backend the testers' phones can reach, with TLS: set the host, port, `MATIAPAY_API_TLS = YES` and the tokens for the Release build. Every tester shares the one customer account behind the customer token until sign-in exists.
-- [ ] The real app icon: replace `MatiaPay/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (1024 x 1024, no alpha channel). Today it is a flat placeholder.
-- [ ] Raise `CURRENT_PROJECT_VERSION` for every upload.
-- [ ] Fill `NSPrivacyCollectedDataTypes` in `MatiaPay/PrivacyInfo.xcprivacy` and the App Privacy answers in App Store Connect: face data, ID photo, name, payments ([compliance](../../../product/compliance/biometric-privacy-and-risk.md)).
-- [ ] Approve the camera permission text (`NSCameraUsageDescription` in `Config/Info.plist`) and the consent texts of c02.
-- [ ] A privacy policy address (needed for external testers).
-- [ ] Archive: destination "Any iOS Device", Product > Archive, then Distribute App > TestFlight.
-
-No capability is needed: there are no push notifications ([product decision 0012](../../../product/decisions/0012-no-push-notifications-in-the-mvp.md)).
 
 ## Known gaps
 
 - **Only a real iPhone with a TrueDepth camera can check** the camera screens (c03, c05, m03): reading a real document, the head turn, the gesture rules on a real hand, the depth map.
-- **Card linking cannot be tried against JCC's sandbox**: `StartCardLink` fails there until JCC turns stored cards on (tech 0018). c06 shows its error state.
-- **The card form leaves a blank sheet** after the bank's check until the backend registers the card order with `returnUrl=sdk://done`; the customer closes it and the card is still found.
+- **JCC's own card form (its SDK) is untested**: JCC's sandbox does not store cards for our account (tech 0018). Local runs use the stand-in's form instead (tech 0026).
+- **With the real gateway the card form leaves a blank sheet** after the bank's check until the backend registers the card order with `returnUrl=sdk://done`; the customer closes it and the card is still found.
 - **The shop's name** is not in the contract or the config, so the screens that draw "Café Lemon" leave it out. The customer's lists show "Payment" where the merchant name would be: the backend sends none yet.
 - **Gesture pictures**: only the V sign is drawn in the designs; thumb up, open palm and pointing up use system symbols.

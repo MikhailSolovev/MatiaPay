@@ -25,6 +25,14 @@
 
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- The JCC stand-in's pages on the developer's Mac are plain HTTP (tech 0026). -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>MatiaPay connects to the MatiaPay server on your local network.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MatiaPay uses the camera to scan your ID, take your selfie and recognise your face when you pay.</string>
 
@@ -64,6 +72,8 @@
 	<string>$(MATIAPAY_CUSTOMER_TOKEN)</string>
 	<key>MatiaPayJCCGateway</key>
 	<string>$(MATIAPAY_JCC_GATEWAY)</string>
+	<key>MatiaPayJCCStandIn</key>
+	<string>$(MATIAPAY_JCC_STAND_IN)</string>
 	<key>MatiaPayPrivacyURL</key>
 	<string>$(MATIAPAY_PRIVACY_URL)</string>
 </dict>

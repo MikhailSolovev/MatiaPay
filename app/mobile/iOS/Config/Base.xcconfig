@@ -41,6 +41,9 @@ MATIAPAY_MERCHANT_TOKEN =
 MATIAPAY_CUSTOMER_TOKEN =
 // JCC's gateway for the card form and 3-D Secure: the test gateway until we go live.
 MATIAPAY_JCC_GATEWAY = https:/$()/gateway-test.jcc.com.cy/payment
+// YES in Local.xcconfig when the gateway above is the local stand-in (app/backend/jccstandin, tech 0026):
+// Debug builds then open its test card form instead of JCC's SDK.
+MATIAPAY_JCC_STAND_IN = NO
 // "//" starts a comment in an xcconfig file, so a URL is written with an empty $() between
 // the two slashes. The built Info.plist contains https://matiapay.com/privacy.
 MATIAPAY_PRIVACY_URL = https:/$()/matiapay.com/privacy

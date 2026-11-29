@@ -49,21 +49,21 @@ func TestSandbox(t *testing.T) {
 
 	// Then the order is registered and the charge is refused.
 	require.NoError(t, err)
-	require.Equal(t, domain.ChargeDeclined, state)
+	require.Equal(t, domain.Charge{State: domain.ChargeDeclined}, state)
 
 	// When we ask about the order now.
 	state, err = client.State(t.Context(), number)
 
 	// Then it is there, and nobody paid it.
 	require.NoError(t, err)
-	require.Equal(t, domain.ChargePending, state)
+	require.Equal(t, domain.Charge{State: domain.ChargePending}, state)
 
 	// When we try to pay the same order number again.
 	state, err = client.Pay(t.Context(), payment)
 
 	// Then no second order is made: we learn the state of the first.
 	require.NoError(t, err)
-	require.Equal(t, domain.ChargePending, state)
+	require.Equal(t, domain.Charge{State: domain.ChargePending}, state)
 
 	// When we refund the order nobody paid.
 	err = client.Refund(t.Context(), number, payment.Amount)
@@ -114,7 +114,7 @@ func TestSandbox_PaidOrder(t *testing.T) {
 
 	// Then it is paid.
 	require.NoError(t, err)
-	require.Equal(t, domain.ChargePaid, state)
+	require.Equal(t, domain.Charge{State: domain.ChargePaid}, state)
 
 	// When we refund all of it.
 	err = client.Refund(t.Context(), number, domain.Money{AmountMinor: amountMinor, Currency: domain.CurrencyEUR})

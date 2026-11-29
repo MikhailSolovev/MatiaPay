@@ -189,7 +189,7 @@ final class CustomerHomeModel {
         }
     }
 
-    /// c08 "Continue" for a payment the bank checks itself (3-D Secure). ConfirmPayment does nothing
+    /// c08 "Confirm payment" for a payment the bank checks itself (3-D Secure). ConfirmPayment does nothing
     /// for it, and JCC's screen does not say how it ended: only GetPayment does.
     func passThreeDSecure() async {
         guard let payment = confirmation?.payment, confirmation?.isBusy == false, payment.confirmationReason == .threeDs else { return }

@@ -3,6 +3,8 @@ import SwiftUI
 /// Every design-system component once, in every state. Used by previews and UI tests.
 /// Each section is the accessibility container "ds.section.<name>"; controls carry "ds.<component>[.<state>]".
 struct DesignSystemGallery: View {
+    private struct SheetDemo: Identifiable { let id = 0 }
+
     private enum DemoTab: FloatingTabItem {
         case charge, transactions
 
@@ -14,7 +16,7 @@ struct DesignSystemGallery: View {
     @State private var consentOn = true
     @State private var consentOff = false
     @State private var showsPopup = false
-    @State private var showsSheet = false
+    @State private var sheet: SheetDemo?
     @State private var showsMenu = false
 
     var body: some View {
@@ -45,10 +47,10 @@ struct DesignSystemGallery: View {
                 .buttonStyle(.textLink)
                 .accessibilityIdentifier("ds.popup.cancel")
         }
-        .bottomSheet(isPresented: $showsSheet) {
+        .bottomSheet(item: $sheet) { _ in
             Text("€42.00").appText(.amountSheet, .ink)
             Text("Is this you paying now?").appText(.title3, .ink)
-            Button("Confirm payment") { showsSheet = false }
+            Button("Confirm payment") { sheet = nil }
                 .buttonStyle(.primary)
                 .accessibilityIdentifier("ds.bottomSheet.confirm")
         }
@@ -281,7 +283,7 @@ struct DesignSystemGallery: View {
             Button("Show popup") { showsPopup = true }
                 .buttonStyle(.secondary)
                 .accessibilityIdentifier("ds.popup.open")
-            Button("Show bottom sheet") { showsSheet = true }
+            Button("Show bottom sheet") { sheet = SheetDemo() }
                 .buttonStyle(.secondary)
                 .accessibilityIdentifier("ds.bottomSheet.open")
             Button("Show menu") { showsMenu = true }

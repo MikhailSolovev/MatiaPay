@@ -49,14 +49,18 @@ public final class JCCGateway: JCCScreens {
 
     public func passThreeDSecure(orderID: String) async -> JCCOutcome {
         // The gateway sends the payer on to their bank with the order's id alone ("simplified redirect").
-        guard screen == nil,
-              let presenter = UIApplication.shared.topViewController,
-              var bank = URLComponents(string: gateway + "/acsRedirect.do")
-        else { return .cancelled }
+        guard var bank = URLComponents(string: gateway + "/acsRedirect.do") else { return .cancelled }
 
         bank.queryItems = [URLQueryItem(name: "orderId", value: orderID)]
 
         guard let url = bank.url else { return .cancelled }
+
+        return await openPage(url)
+    }
+
+    /// A page of the gateway in a web view, until the gateway is done with the customer or they close it.
+    func openPage(_ url: URL) async -> JCCOutcome {
+        guard screen == nil, let presenter = UIApplication.shared.topViewController else { return .cancelled }
 
         return await withCheckedContinuation { continuation in
             let page = GatewayPage(url: url, returnHost: returnHost) { [weak self] outcome in

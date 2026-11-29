@@ -27,12 +27,13 @@ final class AppEnvironment {
                 customerToken: config.customerToken
             ))
             self.backend = backend
-            dependencies = Dependencies(
-                merchant: backend,
-                customer: backend,
-                capture: .live,
-                jcc: JCCGateway(gateway: config.jccGateway, returnHost: "matiapay.invalid")
-            )
+            var jcc: any JCCScreens = JCCGateway(gateway: config.jccGateway, returnHost: "matiapay.invalid")
+            #if DEBUG
+            if config.jccStandIn {
+                jcc = JCCStandIn(gateway: config.jccGateway, returnHost: "matiapay.invalid")
+            }
+            #endif
+            dependencies = Dependencies(merchant: backend, customer: backend, capture: .live, jcc: jcc)
         } catch {
             // Only a host or port that cannot be a network address gets here: a build setting to fix.
             fatalError("Backend configuration: \(error)")

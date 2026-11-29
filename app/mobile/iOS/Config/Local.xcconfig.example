@@ -12,6 +12,10 @@
 // MATIAPAY_API_PORT = 8080
 // MATIAPAY_API_TLS = NO
 
+// The JCC stand-in of `task up:phone`, on the same Mac ("//" needs the empty $() in between).
+// MATIAPAY_JCC_GATEWAY = http:/$()/192.168.1.20:8081/payment
+// MATIAPAY_JCC_STAND_IN = YES
+
 // Static bearer tokens from the backend config (merchant.tokens, customer.tokens).
 // MATIAPAY_MERCHANT_TOKEN = ...
 // MATIAPAY_CUSTOMER_TOKEN = ...

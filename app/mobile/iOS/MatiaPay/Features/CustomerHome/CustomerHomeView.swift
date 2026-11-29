@@ -20,7 +20,11 @@ struct CustomerHomeView: View {
             }
         }
         .screenBackground()
-        .sheet(item: Binding(get: { model?.confirmation }, set: { if $0 == nil { model?.dismissConfirmation() } })) { confirmation in
+        .bottomSheet(
+            item: Binding(get: { model?.confirmation }, set: { if $0 == nil { model?.dismissConfirmation() } }),
+            // Closing it is no answer, but it must not hide an answer that is on its way.
+            canDismiss: model?.confirmation?.isBusy != true
+        ) { confirmation in
             if let model { ConfirmPaymentSheet(model: model, shown: confirmation) }
         }
         // There are no pushes: the customer opens the app at the till, so the watch for a waiting

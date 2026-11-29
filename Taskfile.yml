@@ -13,6 +13,9 @@ includes:
   ios:
     taskfile: ./app/mobile/iOS
     dir: ./app/mobile/iOS
+  jcc:
+    taskfile: ./app/backend/jccstandin
+    dir: ./app/backend/jccstandin
 
 tasks:
   up:
@@ -20,7 +23,14 @@ tasks:
     cmds:
       - docker compose up --build -d
 
-  down:
-    desc: Stop the Docker Compose services
+  up:phone:
+    desc: Like `up`, for the app on a real iPhone (tech 0025, 0026). The core listens on the local network and uses the JCC stand-in. Only on a network you trust
+    # The ID key secret, as `task core:run` reads it.
+    dotenv: ['app/backend/core/.env']
     cmds:
-      - docker compose down
+      - docker compose -f docker-compose.yml -f docker-compose.phone.yml up --build -d
+
+  down:
+    desc: Stop the Docker Compose services, those of `up:phone` too
+    cmds:
+      - docker compose -f docker-compose.yml -f docker-compose.phone.yml down

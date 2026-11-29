@@ -1,0 +1,21 @@
+# Added to docker-compose.yml by `task up:phone`, for the app on a real iPhone (tech 0025, 0026).
+# Only on a network you trust: the static tokens of the local config are the only check.
+services:
+  core:
+    environment:
+      # Cards and charges go to the stand-in: JCC's sandbox does not store cards for our account.
+      JCC_URL: http://jcc:8081/payment/rest
+      # The stand-in asks for no login, so the sandbox login stays at home.
+      JCC_USERNAME: standin
+      JCC_PASSWORD: standin
+    ports: !override
+      # Every address of this Mac, so a phone on the same network reaches the core.
+      - "8080:8080"
+
+  # The stand-in for JCC's gateway. The phone opens its card form and calls it to confirm, so it is published too.
+  jcc:
+    build:
+      context: .
+      dockerfile: app/backend/jccstandin/Dockerfile
+    ports:
+      - "8081:8081"

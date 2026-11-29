@@ -28,7 +28,7 @@ extension Image {
     static var arrowLeft: Image { Image(systemName: "arrow.left") }
     static var checkmark: Image { Image(systemName: "checkmark") }
     static var backspace: Image { Image(systemName: "delete.left") }
-    static var storefront: Image { Image(systemName: "storefront") }
+    static var storefront: Image { Image("Storefront").resizable() }
     static var creditCard: Image { Image(systemName: "creditcard") }
     static var handRaised: Image { Image(systemName: "hand.raised") }
     static var lock: Image { Image(systemName: "lock") }
