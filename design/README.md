@@ -18,9 +18,14 @@ design/
 │   ├── app-mode/
 │   ├── jcc-stand-in/
 │   └── merchant-business/
-└── promo/
-    ├── matiapay-promo.mp4  65 s product preview with voice-over and music, 1920 × 1080, 30 fps
-    └── promo.html          the animation behind it; open in a browser to watch it loop
+├── promo/
+│   ├── matiapay-promo.mp4  65 s product preview with voice-over and music, 1920 × 1080, 30 fps
+│   └── promo.html          the animation behind it; open in a browser to watch it loop
+└── demo/                   49 s silent stage video cut from an iPhone screen recording of the real app
+    ├── README.md           what it shows, what is edited, how to render it again
+    ├── render.swift        makes the video: cut points, captions and the look
+    ├── matiapay-demo.mp4   the video, 1920 × 1080, 30 fps
+    └── footage/            the raw recording, git-ignored: it shows a real face and a real ID
 ```
 
 ## Promo video

@@ -1,3 +1,5 @@
 .DS_Store
 # Local secrets: the JCC sandbox login.
 .env
+# Raw screen recordings for the demo video: they show a real face and a real ID.
+design/demo/footage/
