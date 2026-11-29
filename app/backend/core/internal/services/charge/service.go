@@ -11,6 +11,7 @@ import (
 
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/dependencies/jcc"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/domain"
+	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/customers"
 	"github.com/MikhailSolovev/MatiaPay/app/backend/core/internal/repositories/payments"
 )
 
@@ -19,22 +20,30 @@ import (
 const window = 2 * time.Minute
 
 type Service struct {
-	payments *payments.Repository
-	acquirer *jcc.Client
+	payments  *payments.Repository
+	customers *customers.Repository
+	acquirer  *jcc.Client
 }
 
-func New(paymentsRepo *payments.Repository, acquirer *jcc.Client) *Service {
-	return &Service{payments: paymentsRepo, acquirer: acquirer}
+func New(paymentsRepo *payments.Repository, customersRepo *customers.Repository, acquirer *jcc.Client) *Service {
+	return &Service{payments: paymentsRepo, customers: customersRepo, acquirer: acquirer}
 }
 
 // Start takes the amount from the customer's stored card.
 func (s *Service) Start(ctx context.Context, payment *domain.Payment, customerID, bindingID string) (*domain.Payment, error) {
+	// The payer is known for sure now, by the face alone or by their own confirmation: from
+	// here on the merchant sees their name.
+	customer, err := s.customers.Get(ctx, customerID)
+	if err != nil {
+		return nil, err
+	}
+
 	// Mark the payment first. From here on only the acquirer knows whether money moved, and a
 	// later call must ask it instead of deciding again: say, declining as expired a payment
 	// whose card was charged.
-	payment.CustomerID, payment.ChargeStartedAt = customerID, time.Now()
+	payment.CustomerID, payment.CustomerDisplayName, payment.ChargeStartedAt = customerID, customer.DisplayName, time.Now()
 
-	started, err := s.payments.StartCharge(ctx, payment.ID, payment.Status, customerID, payment.ChargeStartedAt)
+	started, err := s.payments.StartCharge(ctx, payment.ID, payment.Status, customerID, customer.DisplayName, payment.ChargeStartedAt)
 	if err != nil {
 		return nil, err
 	}

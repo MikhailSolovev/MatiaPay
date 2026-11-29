@@ -228,9 +228,10 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 		registerAnswer string
 		chargeAnswer   string
 		statusAnswer   string
-		// The payment after the call.
+		// The payment after the call. wantName: the merchant sees who pays once a charge started.
 		wantStatus commonv1.PaymentStatus
 		wantReason merchantpaymentsv1.DeclineReason
+		wantName   string
 		// The decision record.
 		wantScore   float32
 		wantOutcome domain.Outcome
@@ -245,6 +246,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			chargeAnswer:   `{"redirect":"https://jcc.test/payment/finish?orderId=order-1","info":"Your order is proceeded","errorCode":0}`,
 			statusAnswer:   `{"errorCode":"0","errorMessage":"Success","orderStatus":2,"actionCode":0}`,
 			wantStatus:     commonv1.PaymentStatus_PAYMENT_STATUS_PAID,
+			wantName:       "Anna E.",
 			wantScore:      1,
 			wantOutcome:    domain.OutcomeApprove,
 		},
@@ -258,6 +260,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			statusAnswer:   `{"errorCode":"0","orderStatus":6,"actionCode":116,"actionCodeDescription":"Not enough money"}`,
 			wantStatus:     commonv1.PaymentStatus_PAYMENT_STATUS_DECLINED,
 			wantReason:     merchantpaymentsv1.DeclineReason_DECLINE_REASON_CARD_DECLINED,
+			wantName:       "Anna E.",
 			wantScore:      1,
 			wantOutcome:    domain.OutcomeApprove,
 		},
@@ -271,6 +274,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			// Read by the merchant's later poll, not by the evidence call: she has not passed it yet.
 			statusAnswer: `{"errorCode":"0","orderStatus":5,"attributes":[{"name":"mdOrder","value":"order-1"}]}`,
 			wantStatus:   commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_CONFIRMATION,
+			wantName:     "Anna E.",
 			wantScore:    1,
 			wantOutcome:  domain.OutcomeApprove,
 		},
@@ -316,13 +320,16 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 		},
 	}
 
-	// Given Anna, an enrolled customer: her face template is stored, as enrolment leaves it.
-	// Set straight in the database, to keep this test about the payment: enrolment has its
-	// own tests in test/cases/customer.
+	// Given Anna, an enrolled customer: her name and her face template are stored, as enrolment
+	// leaves them. Set straight in the database, to keep this test about the payment: enrolment
+	// has its own tests in test/cases/customer.
 	anna := bson.NewObjectID()
 	faceTemplates := s.DB.Collection("face_templates")
 
-	_, err := faceTemplates.InsertOne(s.Ctx, bson.M{
+	_, err := s.DB.Collection("customers").InsertOne(s.Ctx, bson.M{"_id": anna, "displayName": "Anna E."})
+	s.Require().NoError(err)
+
+	_, err = faceTemplates.InsertOne(s.Ctx, bson.M{
 		"userId": anna, "embedding": annaFace, "model": embeddingModel, "status": "active", "createdAt": time.Now(),
 	})
 	s.Require().NoError(err)
@@ -436,6 +443,7 @@ func (s *SubmitPaymentEvidenceTestSuite) TestSubmitPaymentEvidence_EnrolledCusto
 			want := proto.CloneOf(started.GetPayment())
 			want.Status = tt.wantStatus
 			want.DeclineReason = tt.wantReason
+			want.CustomerDisplayName = tt.wantName
 
 			s.Require().NoError(err)
 			s.RequireProtoEQ(&merchantpaymentsv1.SubmitPaymentEvidenceResponse{Payment: want}, got)

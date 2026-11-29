@@ -37,7 +37,9 @@ func paymentToProto(payment *domain.Payment) *paymentsv1.Payment {
 		Amount:        common.MoneyToProto(payment.Amount),
 		Status:        common.PaymentStatusToProto[payment.Status],
 		DeclineReason: declineReasonToProto[payment.DeclineReason],
-		CreatedAt:     timestamppb.New(payment.CreatedAt),
+		// Empty until the payer is known for sure: see domain.Payment.
+		CustomerDisplayName: payment.CustomerDisplayName,
+		CreatedAt:           timestamppb.New(payment.CreatedAt),
 	}
 }
 

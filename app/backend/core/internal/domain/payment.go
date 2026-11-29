@@ -56,6 +56,10 @@ type Payment struct {
 	// moved, and no later call may decide the payment by itself.
 	CustomerID      string    `bson:"customerId,omitempty"`
 	ChargeStartedAt time.Time `bson:"chargeStartedAt,omitempty"`
+	// CustomerDisplayName is the customer's name as the merchant sees it, e.g. "Anna K.". Set
+	// with ChargeStartedAt, not before: a payment that waits for the payer's confirmation is
+	// only probably theirs, and a probable match must not show a customer's name to a stranger.
+	CustomerDisplayName string `bson:"customerDisplayName,omitempty"`
 	// ConfirmBy is set when the payment waits for the payer's confirmation on their own phone:
 	// one that comes later is not taken, and the payment is declined.
 	ConfirmBy time.Time `bson:"confirmBy,omitempty"`

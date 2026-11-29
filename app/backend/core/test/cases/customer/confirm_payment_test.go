@@ -192,7 +192,8 @@ func (s *ConfirmPaymentTestSuite) TestConfirmPayment() {
 		PaymentId: started.GetPayment().GetId(), Evidence: evidence,
 	})
 
-	// Then the merchant sees the payment wait for the payer, and the acquirer was not asked for anything.
+	// Then the merchant sees the payment wait for the payer, without a name: the face alone was
+	// not sure enough. And the acquirer was not asked for anything.
 	wantWaiting := proto.CloneOf(started.GetPayment())
 	wantWaiting.Status = commonv1.PaymentStatus_PAYMENT_STATUS_AWAITING_CONFIRMATION
 
@@ -261,9 +262,10 @@ func (s *ConfirmPaymentTestSuite) TestConfirmPayment() {
 	s.Require().NoError(err)
 	s.RequireProtoEQ(&customerpaymentsv1.ConfirmPaymentResponse{Payment: want}, confirmed)
 
-	// And so does the merchant's app, which polls the payment.
+	// And so does the merchant's app, which polls the payment, now with her name.
 	wantPaid := proto.CloneOf(started.GetPayment())
 	wantPaid.Status = commonv1.PaymentStatus_PAYMENT_STATUS_PAID
+	wantPaid.CustomerDisplayName = "Anna E."
 
 	polled, err := s.MerchantPaymentsGRPCClient.GetPayment(s.Ctx, &merchantpaymentsv1.GetPaymentRequest{PaymentId: want.GetId()})
 	s.Require().NoError(err)

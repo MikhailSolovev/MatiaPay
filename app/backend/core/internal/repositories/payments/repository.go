@@ -93,12 +93,14 @@ func (r *Repository) Move(ctx context.Context, id string, from, to domain.Paymen
 }
 
 // StartCharge marks a payment that waits, in the status `from`, as being charged to the
-// customer, and reports false when it cannot: the payment is decided, or a call that came
-// first charges it.
-func (r *Repository) StartCharge(ctx context.Context, id string, from domain.PaymentStatus, customerID string, at time.Time) (bool, error) {
+// customer, whose name the merchant sees from now on, and reports false when it cannot: the
+// payment is decided, or a call that came first charges it.
+func (r *Repository) StartCharge(
+	ctx context.Context, id string, from domain.PaymentStatus, customerID, customerDisplayName string, at time.Time,
+) (bool, error) {
 	started, err := r.set(ctx,
 		bson.M{fieldID: id, fieldStatus: from, fieldChargeStartedAt: notThere},
-		bson.M{fieldCustomerID: customerID, fieldChargeStartedAt: at},
+		bson.M{fieldCustomerID: customerID, "customerDisplayName": customerDisplayName, fieldChargeStartedAt: at},
 	)
 	if err != nil {
 		return false, fmt.Errorf("start charge of payment: %w", err)

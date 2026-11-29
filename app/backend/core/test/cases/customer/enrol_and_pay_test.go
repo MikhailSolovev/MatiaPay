@@ -228,9 +228,10 @@ func (s *EnrolAndPayTestSuite) TestEnrolAndPay() {
 		PaymentId: started.GetPayment().GetId(), Evidence: evidence,
 	})
 
-	// Then the merchant sees the payment paid.
+	// Then the merchant sees the payment paid, and by whom.
 	wantPaid := proto.CloneOf(started.GetPayment())
 	wantPaid.Status = commonv1.PaymentStatus_PAYMENT_STATUS_PAID
+	wantPaid.CustomerDisplayName = "Anna E."
 
 	s.Require().NoError(err)
 	s.RequireProtoEQ(&merchantpaymentsv1.SubmitPaymentEvidenceResponse{Payment: wantPaid}, paid)

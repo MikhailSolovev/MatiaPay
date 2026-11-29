@@ -50,5 +50,5 @@ State is in MongoDB ([0006](0006-stateless-services.md)): the new `customers` co
 - Document numbers longer than 9 characters (some identity cards) are refused.
 - Linking a card cannot be tried in JCC's sandbox: `register.do` with `VERIFY` answers error 13 until JCC turns stored credentials on. `task core:sandbox` shows that, and checks reading an order without a card and unlinking an unknown card. Which `orderStatus` a verify-only order ends in is not documented; the code looks only at `bindingInfo`.
 - A rejected ID or selfie leaves only a log line with the reason, not a decision record like `payment_attempts`.
-- `customer_display_name` of the merchant's payment is still empty, though customers now have a name.
+- `customer_display_name` of the merchant's payment was empty at first, though customers had a name. Since 2026-11-29 it is the customer's name from the moment the charge starts, copied to the payment: a payment that still waits for the payer's confirmation shows no name, because the face alone was not sure enough.
 - The first start on a new database takes as long as MongoDB needs to build the vector index.
