@@ -1,5 +1,4 @@
 import XCTest
-import notify
 
 /// s01 Choose mode.
 final class ModeChooserUITests: XCTestCase {
@@ -11,7 +10,7 @@ final class ModeChooserUITests: XCTestCase {
     func testShakeOpensTheChooserWithTheCurrentModeTicked() throws {
         let app = launchApp(mode: "merchant")
 
-        app.buttons["debug.shake"].tap()
+        shakeDevice()
 
         XCTAssertTrue(app.staticTexts["s01.title"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["s01.option.merchant"].isSelected)
@@ -24,7 +23,7 @@ final class ModeChooserUITests: XCTestCase {
         let app = launchApp(mode: "merchant")
         XCTAssertTrue(app.tabBars.buttons["Transactions"].waitForExistence(timeout: 5))
 
-        app.buttons["debug.shake"].tap()
+        shakeDevice()
         app.buttons["s01.option.customer"].tap()
 
         // Customer mode with a fresh account starts at c01.
@@ -37,20 +36,21 @@ final class ModeChooserUITests: XCTestCase {
     func testCancelKeepsTheMode() throws {
         let app = launchApp(mode: "merchant")
 
-        app.buttons["debug.shake"].tap()
+        shakeDevice()
         app.buttons["s01.cancel"].tap()
 
         XCTAssertTrue(app.staticTexts["s01.title"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Transactions"].exists)
     }
 
-    // The real UIKit path: what Simulator's Device > Shake menu item posts. Simulator only.
     @MainActor
-    func testSimulatorShakeOpensTheChooser() throws {
+    func testShakeOpensTheChooserInCustomerModeToo() throws {
         let app = launchApp(mode: "customer")
+        XCTAssertTrue(app.staticTexts["c01.title"].waitForExistence(timeout: 5))
 
-        notify_post("com.apple.UIKit.SimulatorShake")
+        shakeDevice()
 
         XCTAssertTrue(app.staticTexts["s01.title"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["s01.option.customer"].isSelected)
     }
 }

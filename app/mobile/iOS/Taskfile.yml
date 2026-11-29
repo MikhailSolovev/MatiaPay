@@ -10,6 +10,8 @@ tasks:
   test:
     desc: Run the app's unit tests and the UI test of every screen on an iPhone simulator (needs an iOS simulator runtime; SIMULATOR picks the device)
     vars:
-      SIMULATOR: '{{.SIMULATOR | default "iPhone 17 Pro"}}'
+      SIMULATOR: '{{.SIMULATOR | default "iPhone 17"}}'
     cmds:
-      - xcodebuild test -project MatiaPay.xcodeproj -scheme MatiaPay -destination 'platform=iOS Simulator,name={{.SIMULATOR}}' -derivedDataPath DerivedData -resultBundlePath DerivedData/Test.xcresult
+      # One simulator, one test at a time: the UI tests share the demo state of one app.
+      - rm -rf DerivedData/Test.xcresult
+      - xcodebuild test -project MatiaPay.xcodeproj -scheme MatiaPay -destination 'platform=iOS Simulator,name={{.SIMULATOR}}' -derivedDataPath DerivedData -resultBundlePath DerivedData/Test.xcresult -parallel-testing-enabled NO

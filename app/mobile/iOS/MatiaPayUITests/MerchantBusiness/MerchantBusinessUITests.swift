@@ -210,7 +210,7 @@ final class TransactionDetailsUITests: XCTestCase {
         attachScreenshot(of: app, named: "m09-refund-failed")
 
         // The demo backend keeps refusing: the retry asks again and the alert comes back.
-        alert.buttons["Try again"].tap()
+        alert.buttons["Try again"].firstMatch.tap()
         XCTAssertTrue(alert.waitForExistence(timeout: timeout))
         alert.buttons["Cancel"].tap()
 

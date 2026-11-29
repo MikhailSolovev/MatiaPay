@@ -214,7 +214,7 @@ final class CheckoutModel {
         let (evidence, gesture, deadline) = (capture.paymentEvidence, gesture, deadline)
         while true {
             let outcome = await withTaskGroup(of: PaymentCaptureOutcome?.self) { group in
-                group.addTask {
+                group.addTask { [weak self] in
                     // A camera that fails counts as time running out.
                     try? await evidence(source, gesture) { [weak self] gate in await self?.gateChanged(gate, paymentID: id) }
                 }

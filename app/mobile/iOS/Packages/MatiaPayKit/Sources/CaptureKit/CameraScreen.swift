@@ -12,7 +12,9 @@ public struct CameraPreview: View {
   public var body: some View {
     switch source {
     case .still(let image):
-      Image(decorative: image, scale: 1).resizable().scaledToFill()
+      // An overlay, so the picture fills the space it is given without growing it: a filled image is
+      // wider than the screen and would push everything laid out over it past the edges.
+      Color.clear.overlay { Image(decorative: image, scale: 1).resizable().scaledToFill() }.clipped()
     case .session(let session):
       #if os(iOS)
       SessionPreview(session: session)

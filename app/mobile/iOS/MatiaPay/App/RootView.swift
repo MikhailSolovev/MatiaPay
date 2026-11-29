@@ -28,10 +28,6 @@ struct RootView: View {
         // The designs are light only.
         .preferredColorScheme(.light)
         .tint(Color.accentText)
-        #if DEBUG
-        // Top centre: the corners belong to the back, close and menu buttons.
-        .overlay(alignment: .top) { ShakeTestButton() }
-        #endif
     }
 }
 

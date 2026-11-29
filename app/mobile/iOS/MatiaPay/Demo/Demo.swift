@@ -50,7 +50,7 @@ struct Demo {
     /// Launch arguments (each "-key value", read through UserDefaults):
     /// - `-uiTest YES`: use the demo set on a phone too. The simulator and unit tests always do.
     /// - `-uiTestScenario <name>`: a state a feature defines, see `apply(scenario:)`.
-    /// - `-appMode customer|merchant` picks the mode, `-uiTestShakeButton YES` shows the shake button.
+    /// - `-appMode customer|merchant` picks the mode.
     static func forThisProcess() -> Demo? {
         let defaults = UserDefaults.standard
         // The simulator has no camera, so the real capture cannot run there: it always gets the demo set.

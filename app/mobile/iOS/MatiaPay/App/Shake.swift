@@ -21,20 +21,3 @@ extension View {
         onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in action() }
     }
 }
-
-#if DEBUG
-/// UI-test hook: XCUITest cannot shake the device. With the launch arguments
-/// `-uiTestShakeButton YES` this button is on screen and posts what a real shake posts.
-struct ShakeTestButton: View {
-    var body: some View {
-        if UserDefaults.standard.bool(forKey: "uiTestShakeButton") {
-            Button { NotificationCenter.default.post(name: .deviceDidShake, object: nil) } label: {
-                // Invisible and small, so screenshots stay clean and nothing under it is covered.
-                Color.clear.frame(width: 12, height: 12).contentShape(Rectangle())
-            }
-            .accessibilityLabel("Shake")
-            .accessibilityIdentifier("debug.shake")
-        }
-    }
-}
-#endif

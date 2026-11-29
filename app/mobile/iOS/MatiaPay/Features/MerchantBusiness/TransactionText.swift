@@ -5,12 +5,11 @@ import MatiaPayAPI
 enum TransactionText {
     // English formats whatever the phone's region is: every text of the app is English and the designs
     // read "€12.50" and "12:41". With the phone's own locale the same amount can read "12,50 €".
-    private static let moneyLocale = Locale(identifier: "en_IE")
     private static let dateLocale = Locale(identifier: "en_GB")
 
     /// "€12.50"
     static func amount(_ money: Money) -> String {
-        money.formatted(locale: moneyLocale)
+        money.formatted()
     }
 
     /// "12:41"; empty for a payment without a date.

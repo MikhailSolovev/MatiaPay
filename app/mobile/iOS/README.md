@@ -50,7 +50,6 @@ Launch arguments (Debug builds):
 | `-uiTest YES` | Use the demo set on a phone too |
 | `-appMode customer` / `merchant` | Start in that mode |
 | `-uiTestScenario <names>` | Demo states, joined with `,`: `enrolled`, `backendDown`, and each feature's own (`*Scenarios.swift`), e.g. `checkout.declined` |
-| `-uiTestShakeButton YES` | An invisible button `debug.shake` that does what a shake does |
 
 ## Tests
 

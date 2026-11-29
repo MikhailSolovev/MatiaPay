@@ -40,9 +40,10 @@ final class DemoCapture: Sendable {
 
     var service: CaptureService {
         CaptureService(
-            source: { [self] _ in
+            source: { [self] kind in
+                let picture = kind == .document ? DemoPictures.document : DemoPictures.person
                 // The picture is drawn in code, so this cannot fail.
-                try! ReplayFrameSource(pictures: [(DemoPictures.person, .syntheticFace())], accessGranted: script.cameraAccess)
+                return try! ReplayFrameSource(pictures: [(picture, .syntheticFace())], accessGranted: script.cameraAccess)
             },
             paymentEvidence: { [self] _, expected, onState in
                 let script = script
@@ -90,9 +91,31 @@ final class DemoCapture: Sendable {
     }
 }
 
-/// Pictures drawn in code: a grey silhouette, never a real face (design rules).
+/// Pictures drawn in code: a grey silhouette and a blank specimen, never a real face or document (design rules).
+/// 720 x 1280 like a portrait camera frame; CoreGraphics has its origin at the bottom left.
 enum DemoPictures {
-    static let person: CGImage = {
+    /// Head and shoulders where the screens draw their face oval.
+    static let person = picture { context in
+        context.setFillColor(CGColor(red: 0.62, green: 0.64, blue: 0.66, alpha: 1))
+        context.fillEllipse(in: CGRect(x: 289, y: 773, width: 142, height: 142))
+        context.fillEllipse(in: CGRect(x: 210, y: 453, width: 300, height: 300))
+    }
+
+    /// A blank card where c03 draws its frame: a photo box, three lines and the machine-readable zone.
+    static let document = picture { context in
+        context.setFillColor(CGColor(red: 0.93, green: 0.90, blue: 0.85, alpha: 1))
+        context.addPath(CGPath(roundedRect: CGRect(x: 140, y: 577, width: 440, height: 280), cornerWidth: 18, cornerHeight: 18, transform: nil))
+        context.fillPath()
+        context.setFillColor(CGColor(red: 0.62, green: 0.64, blue: 0.66, alpha: 1))
+        context.fill(CGRect(x: 165, y: 687, width: 100, height: 130))
+        context.setFillColor(CGColor(red: 0.35, green: 0.36, blue: 0.38, alpha: 1))
+        for (y, width) in [(797, 190), (762, 140), (727, 165)] {
+            context.fill(CGRect(x: 290, y: y, width: width, height: 10))
+        }
+        context.fill([CGRect(x: 165, y: 632, width: 390, height: 8), CGRect(x: 165, y: 609, width: 390, height: 8)])
+    }
+
+    private static func picture(_ draw: (CGContext) -> Void) -> CGImage {
         let (width, height) = (720, 1280)
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -100,12 +123,9 @@ enum DemoPictures {
         )!
         context.setFillColor(CGColor(red: 0.11, green: 0.12, blue: 0.13, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        context.setFillColor(CGColor(red: 0.42, green: 0.45, blue: 0.48, alpha: 1))
-        // Head and shoulders; CoreGraphics has its origin at the bottom left.
-        context.fillEllipse(in: CGRect(x: 230, y: 640, width: 260, height: 330))
-        context.fillEllipse(in: CGRect(x: 80, y: -160, width: 560, height: 760))
+        draw(context)
         return context.makeImage()!
-    }()
+    }
 
     static let personJPEG: Data = {
         let data = NSMutableData()

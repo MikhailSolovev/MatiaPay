@@ -169,6 +169,8 @@ private struct CheckoutCameraFrame<Content: View>: View {
                 .opacity(isChecking ? 0 : 1)
                 .accessibilityHidden(isChecking)
                 .accessibilityIdentifier("m03.amount")
+                // Above the dimmer of the oval below, which reaches far past its own frame.
+                .zIndex(1)
 
             Capsule()
                 .strokeBorder(isChecking ? Color.accentOnDark : Color.white.opacity(0.85), lineWidth: isChecking ? 3 : 2)

@@ -7,15 +7,26 @@ struct LoadFailedView: View {
     let retry: () async -> Void
 
     var body: some View {
-        ContentUnavailableView {
-            Label(error.title, systemImage: "wifi.exclamationmark")
-        } description: {
+        VStack(spacing: 0) {
+            Image(systemName: "wifi.exclamationmark")
+                .iconBox(44)
+                .foregroundStyle(Color.inkSecondary)
+                .accessibilityHidden(true)
+            Text(error.title)
+                .appText(.title2, .ink)
+                .padding(.top, 16)
+                .accessibilityIdentifier("loadFailed.title")
             Text(error.advice)
-        } actions: {
+                .appText(.subhead, .inkSecondary)
+                .padding(.top, AppLayout.titleGap)
             Button("Try again") { Task { await retry() } }
+                .buttonStyle(.textLink)
+                .padding(.top, 12)
                 .accessibilityIdentifier("loadFailed.retry")
         }
-        .accessibilityIdentifier("loadFailed")
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, AppLayout.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

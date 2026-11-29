@@ -28,8 +28,9 @@ extension Matiapay_Common_V1_Money {
   // shortcut: two minor digits, right for EUR, the only currency the backend takes; use the ISO 4217 exponent when another one is added.
   public var decimal: Decimal { Decimal(amountMinor) / 100 }
 
-  /// "€12.50" in en_IE, "12,50 €" in de_DE.
-  public func formatted(locale: Locale = .current) -> String {
+  /// "€12.50" on every phone: the app's texts are English only, so amounts do not follow the phone's region.
+  /// Pass a locale to get its own form, e.g. "12,50 €" in de_DE.
+  public func formatted(locale: Locale = Locale(identifier: "en_IE")) -> String {
     decimal.formatted(.currency(code: currency).locale(locale))
   }
 }
