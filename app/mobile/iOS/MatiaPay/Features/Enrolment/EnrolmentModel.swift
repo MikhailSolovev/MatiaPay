@@ -63,15 +63,20 @@ final class EnrolmentModel {
     /// Changed whenever any consent text on c02 changes.
     static let consentTextVersion = "2026-11-28"
 
-    private(set) var step: Step
+    /// A camera screen that comes back starts from nothing: no ring of the capture before it.
+    private(set) var step: Step {
+        didSet { if step != oldValue { (captureProgress, selfieStep, faceFraming) = (0, .lookStraight, .good) } }
+    }
     /// A call is in flight: buttons show a spinner, the camera screens say "Checking…".
     private(set) var isBusy = false
     /// c06 after the card form closed, until the card shows up or the wait is over.
     private(set) var isWaitingForCard = false
     private(set) var alert: Alert?
-    /// c05: where the head-turn check is.
+    /// c05: what the head-turn check asks for now.
     private(set) var selfieStep = HeadTurnCheck.Step.lookStraight
     private(set) var faceFraming = FaceFraming.good
+    /// c03 and c05: how far the capture on the screen got, 0...1. The box of c03 and the ticks of c05 show it.
+    private(set) var captureProgress = 0.0
     /// The camera screens start their capture again when this changes.
     private(set) var captureRound = 0
 
@@ -221,8 +226,11 @@ final class EnrolmentModel {
     /// c03: reads the machine-readable zone and sends it with the picture it was read from.
     func scanDocument(from source: any FrameSource, region: CGRect?) async {
         guard await checkCameraAccess(source) else { return }
+        captureProgress = 0
         do {
-            guard let scan = try await capture.document(source, region) else { return }
+            let scan = try await capture.document(source, region) { [weak self] progress in await self?.captureMoved(to: progress) }
+            guard let scan else { return }
+            captureProgress = 1
             await submit(document: scan)
         } catch {
             captureFailed(error)
@@ -232,11 +240,10 @@ final class EnrolmentModel {
     /// c05: the head-turn check, then the 2-3 frames are sent.
     func takeSelfie(from source: any FrameSource) async {
         guard await checkCameraAccess(source) else { return }
-        selfieStep = .lookStraight
-        faceFraming = .good
+        (captureProgress, selfieStep, faceFraming) = (0, .lookStraight, .good)
         do {
-            let frames = try await capture.selfie(source, .left) { [weak self] step, framing in
-                await self?.selfieMoved(to: step, framing: framing)
+            let frames = try await capture.selfie(source, .left) { [weak self] step, progress, framing in
+                await self?.selfieMoved(to: step, progress: progress, framing: framing)
             }
             guard let frames else { return }
             await submit(selfie: frames)
@@ -338,9 +345,12 @@ final class EnrolmentModel {
         return true
     }
 
-    private func selfieMoved(to step: HeadTurnCheck.Step, framing: FaceFraming) {
-        selfieStep = step
-        faceFraming = framing
+    private func selfieMoved(to step: HeadTurnCheck.Step, progress: Double, framing: FaceFraming) {
+        (selfieStep, captureProgress, faceFraming) = (step, progress, framing)
+    }
+
+    private func captureMoved(to progress: Double) {
+        captureProgress = progress
     }
 
     private func captureFailed(_ error: any Error) {

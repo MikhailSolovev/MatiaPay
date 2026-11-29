@@ -96,11 +96,12 @@ public enum CaptureFlows {
   }
 
   /// Screen c05: the head-turn check. Returns the 2-3 JPEGs of `SubmitSelfieRequest.frames`.
+  /// - Parameter onStep: after every frame: what the person is asked to do, `HeadTurnCheck.progress`, the framing.
   @concurrent public static func selfie(
     from source: any FrameSource,
     side: HeadTurnCheck.Side,
     analyze: Analyze = { try await VisionAnalyzer.analyze($0, hands: false) },
-    onStep: @Sendable (HeadTurnCheck.Step, FaceFraming) async -> Void = { _, _ in }
+    onStep: @Sendable (HeadTurnCheck.Step, Double, FaceFraming) async -> Void = { _, _, _ in }
   ) async throws -> [Data]? {
     var check = HeadTurnCheck(side: side)
     var held: [Int: CameraFrame] = [:]
@@ -117,7 +118,7 @@ public enum CaptureFlows {
         held[id] = frame
         held = held.filter { kept in check.kept.contains { $0.id == kept.key } }
       }
-      await onStep(check.step, framing)
+      await onStep(check.step, check.progress, framing)
 
       if let ids = check.selection {
         return encode(ids.compactMap { held[$0] }, depthOnFirst: false).map(\.jpeg)
@@ -128,16 +129,23 @@ public enum CaptureFlows {
 
   /// Screen c03: reads the machine-readable zone and returns it with the JPEG of the very frame it was read from.
   /// - Parameter region: where the document guide is in the picture (`AspectFill.imageRegion`), nil for the whole frame.
+  /// - Parameter onProgress: after every frame, how far this frame got: 0 nothing like a zone, 1/3 a zone that
+  ///   does not read yet, 2/3 a zone that reads, 1 the same zone as in the frame before.
   @concurrent public static func document(
     from source: any FrameSource,
     region: CGRect? = nil,
-    readText: (@Sendable (CameraFrame) async throws -> [String])? = nil
+    readText: (@Sendable (CameraFrame) async throws -> [String])? = nil,
+    onProgress: @Sendable (Double) async -> Void = { _ in }
   ) async throws -> DocumentScan? {
     var stabiliser = MRZStabiliser()
     for await frame in source.frames {
       let lines = if let readText { try await readText(frame) } else { try await VisionAnalyzer.textLines(frame, region: region) }
+      let read = MRZReader.read(lines)
+      let mrz = stabiliser.feed(read)
+      // Only a zone has "<<" in it: the filler between the names and at the end of its lines.
+      await onProgress(mrz != nil ? 1 : read != nil ? 2.0 / 3 : lines.contains { $0.contains("<<") } ? 1.0 / 3 : 0)
       // The whole frame, not the region: the backend looks for the photo of the page on it.
-      guard let mrz = stabiliser.feed(MRZReader.read(lines)), let image = FrameEncoder.jpeg(frame, maxLongSide: 1920, quality: 0.85) else { continue }
+      guard let mrz, let image = FrameEncoder.jpeg(frame, maxLongSide: 1920, quality: 0.85) else { continue }
       return DocumentScan(mrz: mrz, image: image)
     }
     return nil

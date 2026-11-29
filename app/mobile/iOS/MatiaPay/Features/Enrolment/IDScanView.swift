@@ -7,6 +7,7 @@ import SwiftUI
 struct IDScanView: View {
     let model: EnrolmentModel
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var source: (any FrameSource)?
     /// The guide frame and the whole preview, both in global coordinates.
     @State private var guide = CGRect.zero
@@ -20,8 +21,12 @@ struct IDScanView: View {
 
     private var status: String {
         if model.isBusy { return "Checking…" }
+        if model.captureProgress > 0 { return "Hold still…" }
         return isSlow ? "Move closer and avoid glare" : "Fit the page in the frame"
     }
+
+    /// How much of the guide is coloured: follows the reading of the zone, all of it while the page is checked.
+    private var progress: Double { model.isBusy ? 1 : model.captureProgress }
 
     var body: some View {
         ZStack {
@@ -100,6 +105,14 @@ struct IDScanView: View {
                 // The shape of an ID-1 card; a passport page fits by its width.
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.95), lineWidth: 2)
+                    .overlay {
+                        // 4 pt on the inner edge of the guide, over the white line.
+                        GuideOutline(cornerRadius: 18)
+                            .trim(from: 0, to: progress)
+                            .stroke(Color.accentButton, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .padding(2)
+                            .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: progress)
+                    }
                     .aspectRatio(341.0 / 215.0, contentMode: .fit)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { guide = $0 }
                     .padding(.horizontal, 26)
@@ -124,6 +137,22 @@ struct IDScanView: View {
             }
             // Larger text would push the guide off the screen.
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        }
+    }
+}
+
+/// The outline of the guide from the middle of its top edge, clockwise, so that `trim` grows from there.
+private struct GuideOutline: Shape {
+    let cornerRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            let corners = [(rect.maxX, rect.minY), (rect.maxX, rect.maxY), (rect.minX, rect.maxY), (rect.minX, rect.minY), (rect.maxX, rect.minY)]
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            for (corner, next) in zip(corners, corners.dropFirst()) {
+                path.addArc(tangent1End: CGPoint(x: corner.0, y: corner.1), tangent2End: CGPoint(x: next.0, y: next.1), radius: cornerRadius)
+            }
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
         }
     }
 }

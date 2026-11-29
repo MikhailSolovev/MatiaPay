@@ -58,7 +58,7 @@ How it is made:
 | Page | What it shows |
 |---|---|
 | Cover | Title and style notes |
-| Enrolment | Customer app, c01–c07 without c04, left to right |
+| Enrolment | Customer app, c01–c07 without c04, left to right. Under them, how the capture progress of c03 and c05 starts and ends |
 | Checkout | Two lanes: **merchant iPhone** (m01–m07) on top, **customer phone** (c08–c09) below |
 | Account & business | c10, m08–m09 |
 | App mode | s01, the mode chooser both modes share |
@@ -72,8 +72,8 @@ Every screen frame is named `<id> <name>` (e.g. `m03 Show gesture`). `c` = custo
 |---|---|---|
 | c01 | Welcome | [enrolment/c01-welcome.png](exports/enrolment/c01-welcome.png) |
 | c02 | Consent (three separate opt-ins) | [enrolment/c02-consent.png](exports/enrolment/c02-consent.png) |
-| c03 | ID scan | [enrolment/c03-id-scan.png](exports/enrolment/c03-id-scan.png) |
-| c05 | Selfie with head-turn check | [enrolment/c05-selfie.png](exports/enrolment/c05-selfie.png) |
+| c03 | ID scan. The box takes the button orange as the page is read, clockwise from the top | [enrolment/c03-id-scan.png](exports/enrolment/c03-id-scan.png); states: [looking](exports/enrolment/c03-id-scan-looking.png), [read](exports/enrolment/c03-id-scan-read.png) |
+| c05 | Selfie with head-turn check. Ticks round the face, as in Face ID: they grow and take the button orange as the head turns | [enrolment/c05-selfie.png](exports/enrolment/c05-selfie.png); states: [start](exports/enrolment/c05-selfie-start.png), [done](exports/enrolment/c05-selfie-done.png) |
 | c06 | Link card (then JCC's card form) | [enrolment/c06-link-card.png](exports/enrolment/c06-link-card.png) |
 | c07 | Face pay ready | [enrolment/c07-face-pay-ready.png](exports/enrolment/c07-face-pay-ready.png) |
 | m01 | Amount entry | [checkout/m01-amount-entry.png](exports/checkout/m01-amount-entry.png) |

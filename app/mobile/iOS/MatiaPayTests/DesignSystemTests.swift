@@ -28,6 +28,18 @@ import UIKit
         #expect(ProgressRing(progress: progress).fraction == expected)
     }
 
+    /// On the tall oval of c05 the ticks start at 12 o'clock, point outwards, and are evenly apart.
+    @Test @MainActor func progressTicksAreEvenlySpacedFromTheTop() {
+        let ticks = ProgressTicks.ticks(90, in: CGSize(width: 317, height: 397))
+        #expect(ticks.count == 90)
+        #expect(abs(ticks[0].x - 158.5) < 0.01 && abs(ticks[0].y - 20.5) < 0.01)
+        #expect(abs(ticks[0].dx) < 0.01 && abs(ticks[0].dy + 1) < 0.01)
+        // Clockwise: the next one is to the right.
+        #expect(ticks[1].x > ticks[0].x)
+        let gaps = (0..<90).map { hypot(ticks[($0 + 1) % 90].x - ticks[$0].x, ticks[($0 + 1) % 90].y - ticks[$0].y) }
+        #expect(gaps.max()! - gaps.min()! < 0.5)
+    }
+
     @Test(arguments: [
         (IconTile.Size.regular, CGFloat(11), CGFloat(20)),
         (IconTile.Size.medium, CGFloat(12), CGFloat(24)),

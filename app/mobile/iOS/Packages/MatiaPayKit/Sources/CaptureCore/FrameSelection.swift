@@ -64,10 +64,11 @@ public struct PaymentFramePicker: Sendable {
 }
 
 /// The head-turn check of the enrolment selfie (screen c05): look straight, turn the head to the asked side,
-/// look straight again. Keeps the best frame of each step, at most three alive.
+/// look straight again. Keeps the best frame of each part, at most three alive.
 public struct HeadTurnCheck: Sendable {
   public enum Side: Sendable { case left, right }
-  public enum Step: Sendable, Equatable { case lookStraight, turn, lookStraightAgain, done }
+  /// What the person is asked to do now.
+  public enum Step: Int, Sendable, Equatable { case lookStraight, turn, lookStraightAgain, done }
 
   /// |yaw| at or below this is "straight"; at or above `turnedAt` is "turned". Degrees.
   public static let straightWithin = 10.0
@@ -76,7 +77,12 @@ public struct HeadTurnCheck: Sendable {
   public static let keepTurnedUpTo = 35.0
   public static let minQuality = 0.3
 
-  public private(set) var step = Step.lookStraight
+  /// 0...1 for the ring of the screen: a third per step, moving with the head inside a step. It never goes
+  /// back while the same check runs.
+  public private(set) var progress = 0.0
+  /// Where the head is: straight, turned, straight again. A part ends on the frame that starts the next one;
+  /// that frame is judged again there.
+  private var phase = Step.lookStraight
   private let sign: Double
   private var straight: FrameScore?
   private var turned: FrameScore?
@@ -102,25 +108,43 @@ public struct HeadTurnCheck: Sendable {
 
     let isStraight = abs(yaw) <= Self.straightWithin
 
-    // A step ends on the frame that starts the next one; that frame is judged again there.
-    if step == .lookStraight {
+    if phase == .lookStraight {
       if isStraight, better(straight) { straight = frame }
-      if straight != nil, yaw >= Self.turnedAt { step = .turn }
+      if straight != nil, yaw >= Self.turnedAt { phase = .turn }
     }
-    if step == .turn {
+    if phase == .turn {
       if (Self.turnedAt...Self.keepTurnedUpTo).contains(yaw), better(turned) { turned = frame }
-      if turned != nil, isStraight { step = .lookStraightAgain }
+      if turned != nil, isStraight { phase = .lookStraightAgain }
     }
-    if step == .lookStraightAgain, isStraight, good {
+    if phase == .lookStraightAgain, isStraight, good {
       straightAgain = frame
-      step = .done
+      phase = .done
+    }
+
+    // Inside a step the ring follows the head for 90 % of the step; the rest comes when its frame is kept.
+    let within: Double = switch step {
+    case .lookStraight, .done: 0
+    case .turn: ramp(yaw, 0, Self.turnedAt)
+    case .lookStraightAgain: 1 - ramp(abs(yaw), Self.straightWithin, Self.turnedAt)
+    }
+    progress = max(progress, (Double(step.rawValue) + 0.9 * within) / 3)
+  }
+
+  /// The next move is asked for as soon as the frame of this one is kept, not when the head has already
+  /// made it: a person who looks straight is told to turn. The frames still follow the head, so a sharper
+  /// straight frame is taken until the head is turned.
+  public var step: Step {
+    switch phase {
+    case .lookStraight: straight == nil ? .lookStraight : .turn
+    case .turn: turned == nil ? .turn : .lookStraightAgain
+    case .lookStraightAgain, .done: phase
     }
   }
 
   public var kept: [FrameScore] { [straight, turned, straightAgain].compactMap(\.self) }
 
   /// Frame ids in the order of `SubmitSelfieRequest.frames`, once the check is done.
-  public var selection: [Int]? { step == .done ? kept.map(\.id) : nil }
+  public var selection: [Int]? { phase == .done ? kept.map(\.id) : nil }
 
   private init(sign: Double) { self.sign = sign }
 }

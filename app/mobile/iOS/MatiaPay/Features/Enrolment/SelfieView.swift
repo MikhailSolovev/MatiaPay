@@ -9,7 +9,7 @@ struct SelfieView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var source: (any FrameSource)?
-    /// The progress ring in global coordinates.
+    /// The progress ticks in global coordinates.
     @State private var oval = CGRect.zero
 
     /// 0, 1 or 2 while the check runs; 3 when it is done.
@@ -35,6 +35,9 @@ struct SelfieView: View {
 
     private var showsArrow: Bool { stepNumber == 1 && model.faceFraming == .good }
 
+    /// Follows the head; full while the selfie is checked.
+    private var progress: Double { stepNumber == 3 ? 1 : model.captureProgress }
+
     var body: some View {
         ZStack {
             if let source {
@@ -49,15 +52,15 @@ struct SelfieView: View {
             self.source = source
             await model.takeSelfie(from: source)
         }
-        // The ring and the dash are only visible: say and tap each step.
+        // The ticks and the dash are only visible: say and tap each step.
         .onChange(of: prompt) { enrolmentAnnounce(prompt) }
         .sensoryFeedback(.impact(weight: .light), trigger: stepNumber)
     }
 
     private var overlay: some View {
         ZStack {
-            // The edge of the dim hides under the stroke of the ring.
-            EnrolmentCameraDimmer(opening: oval.insetBy(dx: 3, dy: 3))
+            // The face shows inside the ticks.
+            EnrolmentCameraDimmer(opening: oval.insetBy(dx: ProgressTicks.depth, dy: ProgressTicks.depth))
             VStack(spacing: 0) {
                 HStack {
                     Button("Close", systemImage: "xmark") { model.close() }
@@ -81,12 +84,13 @@ struct SelfieView: View {
                 }
                 .padding(.horizontal, AppLayout.cameraMargin)
                 .padding(.top, 15)
-                ProgressRing(progress: Double(stepNumber) / 3)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: stepNumber)
-                    .aspectRatio(282.0 / 362.0, contentMode: .fit)
+                // The 276 x 356 opening of the design and the ticks round it.
+                ProgressTicks(progress: progress)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: progress)
+                    .aspectRatio(317.0 / 397.0, contentMode: .fit)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { oval = $0 }
-                    .frame(maxWidth: 282, maxHeight: 362)
-                    .padding(.top, 20)
+                    .frame(maxWidth: 317, maxHeight: 397)
+                    .padding(.top, 22)
                     // Its full size first (smaller only on a short screen); the space under it takes what is left.
                     .layoutPriority(1)
                     .accessibilityHidden(true)
@@ -110,7 +114,7 @@ struct SelfieView: View {
         HStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { index in
                 Capsule()
-                    .fill(index == stepNumber ? Color.accentOnDark : Color.white.opacity(0.4))
+                    .fill(index == stepNumber ? Color.accentButton : Color.white.opacity(0.4))
                     .frame(width: index == stepNumber ? 22 : 6, height: 6)
             }
         }

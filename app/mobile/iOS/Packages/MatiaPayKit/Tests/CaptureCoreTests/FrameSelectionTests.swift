@@ -78,15 +78,26 @@ import Testing
   }
 
   @Test func theOtherSideDoesNotCount() {
-    #expect(run([0, -15, -30, -20, 0]).step == .lookStraight)
+    #expect(run([0, -15, -30, -20, 0]).step == .turn) // still asked to turn left
     #expect(run([0, -15, -30, -20, 0], side: .right).step == .done)
   }
 
   @Test func stepsInOrder() {
     #expect(run([30, 25]).step == .lookStraight) // never looked straight first
-    #expect(run([0, 30]).step == .turn)
+    #expect(run([0]).step == .turn) // looked straight: asked to turn before the head moves
+    #expect(run([0, 30]).step == .lookStraightAgain)
     #expect(run([0, 30]).selection == nil)
     #expect(run([0, 50, 0]).step == .turn) // turned, but no frame worth keeping
+  }
+
+  @Test func progressFollowsTheHeadAndNeverGoesBack() {
+    #expect(run([30]).progress == 0)
+    #expect(run([0]).progress == 1.0 / 3)
+    #expect(run([0, 10]).progress == (1 + 0.9 * 0.5) / 3) // half way to turned
+    #expect(run([0, 10, 0]).progress == (1 + 0.9 * 0.5) / 3) // the head went back, the ring did not
+    #expect(run([0, 30]).progress == 2.0 / 3)
+    #expect(run([0, 30, 15]).progress == (2 + 0.9 * 0.5) / 3) // half way back
+    #expect(run([0, 30, 3]).progress == 1)
   }
 
   @Test func blurryFramesAreNotKept() {
@@ -97,6 +108,7 @@ import Testing
     var check = run([0, 30])
     check.feed(FrameScore(id: 9, faceCount: 2, quality: 0.8))
     #expect(check.step == .lookStraight)
+    #expect(check.progress == 0)
     #expect(check.kept.isEmpty)
   }
 }

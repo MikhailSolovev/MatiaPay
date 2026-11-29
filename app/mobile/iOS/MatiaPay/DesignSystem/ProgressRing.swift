@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Determinate ring that starts at 12 o'clock and runs clockwise. It fills its frame, so a non-square frame
-/// gives the ellipse of the selfie screen (c05: 276 x 356); m03 uses 132 x 132. Defaults are the camera colours.
+/// gives an ellipse; m03 uses 132 x 132. Defaults are the camera colours. The selfie screen (c05) draws
+/// `ProgressTicks` instead.
 /// VoiceOver reads the value as a percentage; add `.accessibilityLabel` to say what it measures.
 struct ProgressRing: View {
     var progress: Double

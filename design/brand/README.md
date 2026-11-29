@@ -7,9 +7,9 @@ The style every screen in [`matiapay.fig`](../matiapay.fig) follows: iOS 26 Liqu
 | Token | Value | Use |
 |---|---|---|
 | Accent | `#FF5000` | Icons, toggles, rings, progress: graphics only, never text. Accents only, never large fills |
-| Accent button | `#D24200` | Primary button fill, white label (4.65:1) |
+| Accent button | `#D24200` | Primary button fill, white label (4.65:1). Also the capture progress of enrolment: the box of c03, the ticks and step dash of c05 |
 | Accent text | `#C43C00` | Links, selected tab label, step numbers (≥ 4.6:1 on every background) |
-| Accent on dark | `#FF7A33` | Rings and highlights on camera screens |
+| Accent on dark | `#FF7A33` | Rings and highlights on the checkout camera screens |
 | Accent tint | `#FFE3D6` | Icon tiles, progress tracks |
 | Background | `#F2F5FA` | App background |
 | Surface | `#FFFFFF` | Content cards, popups, menus |

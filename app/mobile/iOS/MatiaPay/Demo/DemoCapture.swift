@@ -69,7 +69,7 @@ final class DemoCapture: Sendable {
                 let script = script
                 let steps: [HeadTurnCheck.Step] = script.selfieCompletes ? [.lookStraight, .turn, .lookStraightAgain, .done] : [.lookStraight]
                 for step in steps {
-                    await onStep(step, .good)
+                    await onStep(step, Double(step.rawValue) / 3, .good)
                     try await Task.sleep(for: script.stepDelay)
                 }
                 guard script.selfieCompletes else {
@@ -78,12 +78,16 @@ final class DemoCapture: Sendable {
                 }
                 return [DemoPictures.personJPEG, DemoPictures.personJPEG]
             },
-            document: { [self] _, _ in
+            document: { [self] _, _, onProgress in
                 let script = script
-                try await Task.sleep(for: script.stepDelay * 2)
                 guard script.documentIsRead else {
                     try await Task.sleep(for: .seconds(3600))
                     return nil
+                }
+                // The zone is seen, then it reads.
+                for progress in [1.0 / 3, 2.0 / 3] {
+                    try await Task.sleep(for: script.stepDelay)
+                    await onProgress(progress)
                 }
                 return DocumentScan(mrz: DemoPictures.specimenMRZ, image: DemoPictures.personJPEG)
             }

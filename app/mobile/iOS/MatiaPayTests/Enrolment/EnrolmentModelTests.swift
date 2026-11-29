@@ -209,6 +209,8 @@ import Testing
         let (model, _) = await makeModel("enrolment.atIDScan")
         demo.backend.failures[.submitIDDocument] = .timedOut
         await scanDocument(model)
+        // The page was read: the whole guide stays coloured while the upload is tried again or given up.
+        #expect(model.captureProgress == 1)
 
         model.dismissAlert()
 
@@ -248,8 +250,11 @@ import Testing
         await takeSelfie(model)
         #expect(model.step == .selfieRejected)
 
+        // The screen comes back as new, not with the full ring of the selfie before.
         model.takeSelfieAgain()
         #expect(model.step == .selfie)
+        #expect(model.captureProgress == 0)
+        #expect(model.selfieStep == .lookStraight)
 
         model.scanIDAgain()
         #expect(model.step == .idScan)
@@ -257,10 +262,14 @@ import Testing
 
     @Test func selfieCheckReportsItsSteps() async {
         let (model, _) = await makeModel("enrolment.atSelfie")
+        // The upload fails, so the screen stays and shows where the check ended.
+        demo.backend.failures[.submitSelfie] = .timedOut
 
         await takeSelfie(model)
 
+        #expect(model.step == .selfie)
         #expect(model.selfieStep == .done)
+        #expect(model.captureProgress == 1)
         #expect(model.faceFraming == .good)
     }
 

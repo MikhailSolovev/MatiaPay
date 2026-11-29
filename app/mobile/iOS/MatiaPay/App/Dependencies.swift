@@ -16,7 +16,10 @@ struct Dependencies: Sendable {
 /// the simulator has no camera, so there and in tests it is scripted (`DemoCapture`).
 struct CaptureService: Sendable {
     typealias GateState = @Sendable (GestureGate.State) async -> Void
-    typealias SelfieStep = @Sendable (HeadTurnCheck.Step, FaceFraming) async -> Void
+    /// What the person is asked to do, `HeadTurnCheck.progress`, the framing.
+    typealias SelfieStep = @Sendable (HeadTurnCheck.Step, Double, FaceFraming) async -> Void
+    /// 0...1: how far reading the zone got in the last frame.
+    typealias ScanProgress = @Sendable (Double) async -> Void
 
     /// A camera of the kind a screen needs. Give it to `CameraScreen`, which starts and stops it.
     var source: @Sendable (LiveCamera.Kind) -> any FrameSource
@@ -25,7 +28,7 @@ struct CaptureService: Sendable {
     /// c05: the head-turn check; 2-3 JPEGs. nil when the task is cancelled.
     var selfie: @Sendable (any FrameSource, HeadTurnCheck.Side, @escaping SelfieStep) async throws -> [Data]?
     /// c03: the machine-readable zone and the picture it was read from. nil when the task is cancelled.
-    var document: @Sendable (any FrameSource, CGRect?) async throws -> DocumentScan?
+    var document: @Sendable (any FrameSource, CGRect?, @escaping ScanProgress) async throws -> DocumentScan?
 }
 
 extension CaptureService {
@@ -37,8 +40,8 @@ extension CaptureService {
         selfie: { source, side, onStep in
             try await CaptureFlows.selfie(from: source, side: side, onStep: onStep)
         },
-        document: { source, region in
-            try await CaptureFlows.document(from: source, region: region)
+        document: { source, region, onProgress in
+            try await CaptureFlows.document(from: source, region: region, onProgress: onProgress)
         }
     )
 }

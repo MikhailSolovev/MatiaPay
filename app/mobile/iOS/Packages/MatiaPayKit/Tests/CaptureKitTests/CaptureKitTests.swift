@@ -159,11 +159,33 @@ let icaoSpecimen = (
     let source = try ReplayFrameSource(pictures: [(picture, nil)], framesPerSecond: 120)
     await source.start()
     let script = Script([0, 4, 15, 26, 30, 12, 2].map { analysis(nil, yaw: $0) })
-    let frames = try #require(try await CaptureFlows.selfie(from: source, side: .left, analyze: { _ in script.next() }))
+    let moves = Mutex<[(step: HeadTurnCheck.Step, progress: Double)]>([])
+    let frames = try #require(try await CaptureFlows.selfie(
+      from: source, side: .left, analyze: { _ in script.next() }, onStep: { step, progress, _ in moves.withLock { $0.append((step, progress)) } }
+    ))
     await source.stop()
     #expect(frames.count == 3)
     #expect(frames.allSatisfy { Pictures.size(ofJPEG: $0) == CGSize(width: 1080, height: 1440) })
     #expect(UploadBudget.fits(jpegs: frames.map(\.count)))
+    // The screen is told what to ask for after every frame, and its ring only grows.
+    let seen = moves.withLock { $0 }
+    #expect(seen.map(\.step) == [.turn, .turn, .turn, .lookStraightAgain, .lookStraightAgain, .lookStraightAgain, .done])
+    #expect(seen.map(\.progress) == seen.map(\.progress).sorted())
+    #expect(seen.first?.progress == 1.0 / 3 && seen.last?.progress == 1)
+  }
+
+  @Test func documentScanTellsHowFarEachFrameGot() async throws {
+    let source = try ReplayFrameSource(pictures: [(picture, nil)], framesPerSecond: 120)
+    await source.start()
+    // An empty table, a zone too blurred to read, the zone, the same zone again.
+    let frames = Mutex([[], ["P<UTOERIKSSON<<ANNA", "L898902C36UTO"], icaoSpecimen.td3, icaoSpecimen.td3].makeIterator())
+    let progress = Mutex<[Double]>([])
+    let scan = try await CaptureFlows.document(
+      from: source, readText: { _ in frames.withLock { $0.next() ?? [] } }, onProgress: { value in progress.withLock { $0.append(value) } }
+    )
+    await source.stop()
+    #expect(scan?.mrz.lines == icaoSpecimen.td3)
+    #expect(progress.withLock { $0 } == [0, 1.0 / 3, 2.0 / 3, 1])
   }
 }
 

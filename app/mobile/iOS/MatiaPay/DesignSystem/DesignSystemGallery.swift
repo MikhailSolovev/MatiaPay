@@ -196,6 +196,10 @@ struct DesignSystemGallery: View {
                             .foregroundStyle(Color.white)
                     }
                 }
+                ProgressTicks(progress: 0.5)
+                    .frame(width: 159, height: 199)
+                    .accessibilityLabel("Selfie check")
+                    .accessibilityIdentifier("ds.progressTicks")
                 Button("Enter details manually") {}
                     .buttonStyle(.secondary(.onDark))
                     .accessibilityIdentifier("ds.secondaryButton.onDark")
