@@ -29,6 +29,13 @@ services:
   # The image of the tests' container: it has $vectorSearch. No volume: `task down` drops the data.
   mongo:
     image: mongodb/mongodb-atlas-local:8.2
+    # The image keeps its own host name in its replica set. Without a fixed one, a container that
+    # Compose recreates (it keeps the data volume) gets a new name and never becomes primary.
+    hostname: mongo
+    ports:
+      # Loopback only, to look at the data with a client: mongodb://127.0.0.1:27019/?directConnection=true
+      # (27018 is the container of the tests and of `task core:run`).
+      - "127.0.0.1:27019:27017"
 
   face:
     build:

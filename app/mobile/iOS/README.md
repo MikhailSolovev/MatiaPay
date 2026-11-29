@@ -66,6 +66,8 @@ Every time:
 4. The first call asks for the local network: allow it.
 5. `task down` when done. It drops the local data: the next run starts with nobody enrolled.
 
+To look at the data of a run, connect a MongoDB client to `mongodb://127.0.0.1:27019/?directConnection=true`, database `matiapay` (this Mac only).
+
 A run goes all the way: consent, a real ID scan, the selfie, the stand-in's card form, then the till with the gesture and the face match. Customer and merchant are the two modes of the same phone: shake to switch. The card picked on the stand-in's form decides how a payment ends:
 
 | Test card | Ending at the till |
