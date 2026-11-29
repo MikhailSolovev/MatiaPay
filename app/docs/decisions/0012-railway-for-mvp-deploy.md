@@ -1,6 +1,6 @@
 # 0012: Railway hosts the services for the MVP
 
-- **Status:** accepted
+- **Status:** superseded by [0024](0024-everything-runs-locally.md)
 - **Date:** 2026-11-28
 - **Deciders:** product owner
 

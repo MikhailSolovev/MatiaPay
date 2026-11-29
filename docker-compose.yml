@@ -1,4 +1,4 @@
-# Local run (tech 0004). MongoDB is a local container too: Atlas is for Railway only (tech 0023).
+# Local run (tech 0004), the only way the services run (tech 0024). MongoDB is a local container too (tech 0023).
 services:
   core:
     build:

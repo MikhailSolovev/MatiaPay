@@ -1,6 +1,6 @@
 # 0023: Local runs use a local MongoDB and a local S3, the cloud ones are for Railway
 
-- **Status:** accepted
+- **Status:** accepted; nothing is deployed since [0024](0024-everything-runs-locally.md), so Atlas and AWS S3 are not used at all
 - **Date:** 2026-11-29
 - **Deciders:** product owner
 

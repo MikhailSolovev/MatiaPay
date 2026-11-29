@@ -4,7 +4,6 @@ grpc:
 
 mongo:
   # The local container of `task core:mongo` (tech 0023): no password, so the string can be here.
-  # Atlas is for Railway only, where MONGO_URI is a service variable.
   uri: mongodb://127.0.0.1:27018/?directConnection=true
   database: matiapay
 
